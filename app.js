@@ -5047,6 +5047,8 @@ function renderWeeklyPlanEditor(plan, focusAnimal = null) {
           </div>
         </details>
 
+        ${window.lkTqEditorHtml?.(draft) || ""}
+
         <div class="backup-actions weekly-clean-actions">
           <span id="weeklyAutosaveStatus" class="weekly-autosave-status" data-mode="saved">✓ automatisch gespeichert</span>
           <button class="secondary" type="button" onclick="openWeeklyPrintDialogFromEditor()">Drucken</button>
@@ -5448,7 +5450,8 @@ function startWeeklyPlanPrint() {
     showTheme: document.querySelector("#weeklyPrintTheme")?.checked !== false,
     showExtra: document.querySelector("#weeklyPrintExtra")?.checked !== false,
     showCheckboxes: document.querySelector("#weeklyPrintCheckboxes")?.checked === true,
-    showFirstNames: document.querySelector("#weeklyPrintFirstNames")?.checked === true
+    showFirstNames: document.querySelector("#weeklyPrintFirstNames")?.checked === true,
+    ...(window.lkTqPrintOptions?.() || {})
   };
   weeklyPrintDialogOpen = false;
   currentPrintType = "weeklyPlan";
@@ -5530,7 +5533,8 @@ function collectWeeklyPlanDraftFromDom() {
     // bisher bearbeiteten individuellen Pläne. Dieser Entwurf muss Vorrang vor
     // dem zuletzt gespeicherten Stand haben, sonst gehen die Eingaben des zuvor
     // bearbeiteten Kindes beim nächsten Wechsel wieder verloren.
-    overrides: { ...(weeklyPlanDraft?.overrides || existing.overrides || {}) }
+    overrides: { ...(weeklyPlanDraft?.overrides || existing.overrides || {}) },
+    ...(window.lkTqReadDom?.(weeklyPlanDraft || existing) || {})
   };
   if (weeklyOverrideAnimalId && overrideVisible) {
     const overrideDays = readWeeklyDaysFromDom("override", weeklyOverrideAnimalId);
@@ -5898,6 +5902,7 @@ async function saveWeeklyPlan(event) {
     autoCreateEntries: draft.progressMode === "auto",
     days: draft.days || {},
     overrides: draft.overrides || {},
+    ...(window.lkTqExtras?.(draft) || {}),
     active: true,
     createdAt: existing?.createdAt || timestamp,
     updatedAt: timestamp

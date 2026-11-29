@@ -44,6 +44,7 @@ const APP_FILES = [
   "./progress-children-overview.js",
   "./print-overview-fix.js",
   "./weekly-autosave.js",
+  "./weekly-training-qr.js",
   "./legal-info.js",
   "./THIRD_PARTY_LICENSES/jsQR-Apache-2.0.txt",
   "./THIRD_PARTY_LICENSES/ExcelJS-MIT.txt",

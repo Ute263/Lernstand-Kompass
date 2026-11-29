@@ -64,6 +64,7 @@
         autoCreateEntries: draft?.progressMode === "auto",
         days: clone(draft?.days || {}),
         overrides: clone(draft?.overrides || {}),
+        ...(window.lkTqExtras ? clone(window.lkTqExtras(draft)) : {}),
         active: true,
         createdAt: existing?.createdAt || timestamp,
         updatedAt: timestamp

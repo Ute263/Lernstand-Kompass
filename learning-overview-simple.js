@@ -110,11 +110,17 @@
           subject,
           displayTitle: title,
           materialName: "",
+          printMaterialName: String(catalog?.materialName || catalog?.material || task?.materialName || task?.detail || ""),
+          printPages: pages.map(Number).filter((n) => n > 0),
+          printText: String(task?.text || task?.detail || task?.label || status.freeText || ""),
           source: "Wochenplan"
         };
       })
       .sort((a, b) => timestamp(b) - timestamp(a));
   }
+
+  // Für die Druckansichten: Wochenplan-Meldungen der Kinder, die (noch) keinen echten Lernstandseintrag haben.
+  window.lkWeeklyActivityFor = weeklyActivityFor;
 
   function activityFor(animalId) {
     return [...entriesFor(animalId), ...weeklyActivityFor(animalId)]
