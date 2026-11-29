@@ -138,46 +138,62 @@
   if (typeof buildPrintContext !== 'function') return;
   const basePrintContext = buildPrintContext;
 
-  function virtualEntriesFromWeekly(classId) {
-    if (typeof window.lkWeeklyActivityFor !== 'function') return [];
+  // Wochenplan-Meldungen genauso behandeln wie bestätigte: in einem Wegwerf-Zustand
+  // in echte Heftfortschritts-Einträge umrechnen (Heft, Teil, erledigte Seiten), damit der
+  // "letzte Stand" im Druck stimmt. Gespeichert wird nichts.
+  function augmentedEntries(classId) {
+    const extra = [];
+    let tmp = state;
     const animals = (state.animals || []).filter((a) => a.classId === classId && a.aktiv);
-    const out = [];
+    const handled = [];
     animals.forEach((animal) => {
       let list = [];
-      try { list = window.lkWeeklyActivityFor(animal.id) || []; } catch { list = []; }
+      try { list = window.lkWeeklyActivityFor ? (window.lkWeeklyActivityFor(animal.id) || []) : []; } catch { list = []; }
       list.forEach((item) => {
-        const status = typeof normalizeSimpleWorkStatus === 'function' ? normalizeSimpleWorkStatus(item.status) : item.status;
-        const pageNumbers = Array.isArray(item.printPages) ? item.printPages : [];
-        const when = item.updatedAt || item.completedAt || item.createdAt || new Date().toISOString();
-        out.push({
-          id: `wk-${item.id || `${item.planId}-${item.day}-${item.field}`}`,
-          classId,
-          tierID: animal.id,
-          tierEmojiSnapshot: animal.tierEmoji,
-          tierNameSnapshot: animal.tierName,
-          fach: item.fach || item.subject || 'Deutsch',
-          materialName: String(item.printMaterialName || 'Wochenplan').split(' – ')[0].trim(),
-          seite: pageNumbers.length ? Math.max(...pageNumbers) : 0,
-          zusatzText: item.printText || String(item.displayTitle || ''),
-          status: status === 'fertig' ? 'fertig' : 'teilweise',
-          erledigt: status === 'fertig',
-          datumUhrzeit: when,
-          updatedAt: when,
-          createdAt: when,
-          source: 'Wochenplan'
-        });
+        let linked = false;
+        if (typeof linkWeeklyStatusToProgress === 'function' && item.id) {
+          try {
+            const next = linkWeeklyStatusToProgress(tmp, item.id);
+            if (next !== tmp) { tmp = next; linked = true; }
+          } catch (error) { linked = false; }
+        }
+        handled.push({ item, linked, animal });
       });
     });
-    return out;
+    // Zeitstempel: die Umrechnung stempelt "jetzt"; für den Druck gilt der Zeitpunkt der Kindmeldung.
+    const entries = (tmp.entries || []).map((entry) => {
+      const match = handled.find(({ item, linked, animal }) => linked && entry.tierID === animal.id
+        && entry.weeklyPlanId === item.planId && entry.weeklyPlanDay === item.day && entry.weeklyPlanField === item.field);
+      if (!match) return entry;
+      const when = match.item.updatedAt || match.item.completedAt || entry.datumUhrzeit;
+      return { ...entry, datumUhrzeit: when, updatedAt: when };
+    });
+    handled.filter((h) => !h.linked).forEach(({ item, animal }) => {
+      const status = typeof normalizeSimpleWorkStatus === 'function' ? normalizeSimpleWorkStatus(item.status) : item.status;
+      const pageNumbers = Array.isArray(item.printPages) ? item.printPages : [];
+      const when = item.updatedAt || item.completedAt || item.createdAt || new Date().toISOString();
+      extra.push({
+        id: `wk-${item.id || `${item.planId}-${item.day}-${item.field}`}`,
+        classId, tierID: animal.id, tierEmojiSnapshot: animal.tierEmoji, tierNameSnapshot: animal.tierName,
+        fach: item.fach || item.subject || 'Deutsch',
+        materialName: String(item.printMaterialName || 'Wochenplan').split(' – ')[0].trim(),
+        seite: 0, zusatzText: item.printText || String(item.displayTitle || ''),
+        status: status === 'fertig' ? 'fertig' : 'teilweise', erledigt: status === 'fertig',
+        datumUhrzeit: when, updatedAt: when, createdAt: when, source: 'Wochenplan'
+      });
+    });
+    return [...entries, ...extra];
   }
 
   buildPrintContext = function buildPrintContextWithWeekly(classItem, generatedAt) {
     const classId = classItem?.id || state.activeClassId;
-    let extra = [];
-    try { extra = virtualEntriesFromWeekly(classId); } catch (error) { console.warn('Wochenplan-Meldungen für den Druck nicht verfügbar', error); }
-    if (!extra.length) return basePrintContext(classItem, generatedAt);
+    let entries = null;
+    try { entries = augmentedEntries(classId); } catch (error) { console.warn('Wochenplan-Meldungen für den Druck nicht verfügbar', error); }
+    if (!entries || entries.length === (state.entries || []).length && entries.every((e, k) => e === state.entries[k])) {
+      return basePrintContext(classItem, generatedAt);
+    }
     const saved = state;
-    state = { ...state, entries: [...(state.entries || []), ...extra] };
+    state = { ...state, entries };
     try {
       return basePrintContext(classItem, generatedAt);
     } finally {

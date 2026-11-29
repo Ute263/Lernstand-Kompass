@@ -1,7 +1,7 @@
 # Änderungsprotokoll
 
 ## 1.4.2
-- Druckansichten (Tages-/Wochenübersicht, Fortschritt, Hilfe & Kontrolle, Gesamtbericht): Was Kinder im Wochenplan abhaken, wurde bisher nicht berücksichtigt, weil diese Ansichten nur die klassischen Lernstandseinträge lasen. Die Meldungen aus dem Wochenplan (wie in der Klassenübersicht) werden jetzt nur lesend ergänzt; gespeicherte Daten bleiben unverändert.
+- Druckansichten (Tages-/Wochenübersicht, Fortschritt, Hilfe & Kontrolle, Gesamtbericht): Was Kinder im Wochenplan abhaken, wurde bisher nicht berücksichtigt, weil diese Ansichten nur die klassischen Lernstandseinträge lasen. Die Meldungen aus dem Wochenplan (wie in der Klassenübersicht) werden jetzt nur lesend ergänzt; gespeicherte Daten bleiben unverändert. Dabei zählen auch Heft und zuletzt bearbeitete Seite („bis S. …“) in den Spalten „Deutsch/Mathe letzter Stand“, nicht nur das Datum der letzten Aktivität.
 - Neu, optional: Unter dem Wochenplan können „Trainingszeit“ (Deutsch/Mathe mit Heft aus Auswahl oder eigenem Eintrag plus Seite/Aufgabe) und „QR-Code“ (bis zu 3 Links mit Namen) gedruckt werden. Eingabe im Wochenplan-Editor unter „Trainingszeit & QR-Code (optional)“, gedruckt wird nur, wenn im Druckdialog das jeweilige Häkchen gesetzt ist. Neue Datei weekly-training-qr.js.
 - Feste QR-Codes: einmal pro Klasse anlegen (für die ganze Klasse oder nur für ausgewählte Kinder, gespeichert an der Klasse); sie werden beim Druck mit „QR-Codes mitdrucken“ automatisch zu den QR-Codes des Plans ergänzt.
 - Lehrer-Login: zweiter Rahmen um das PIN-Feld entfernt, Überschrift „Wochenpläne und Lernstände“ steht in einer Zeile.
