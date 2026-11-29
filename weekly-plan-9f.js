@@ -282,6 +282,7 @@
                   <input id="weeklyPrintExtra" type="checkbox" checked>
                   ⭐ Zusatzaufgaben mitdrucken
                 </label>
+                ${window.lkTqPrintChoicesHtml?.(plan) || ""}
               </section>
 
               <section class="lk-print-footer-inputs">
@@ -375,6 +376,7 @@
       showExtra: document.querySelector("#weeklyPrintExtra")?.checked !== false,
       showCheckboxes: true,
       showFirstNames: false,
+      ...(window.lkTqPrintOptions?.() || {}),
       layout: document.querySelector('input[name="lkPrintLayout"]:checked')?.value
         || (plan.planningMode === "week" ? "week" : "day"),
       codes,
@@ -839,6 +841,7 @@
           ${extra.length ? renderWeekLayoutSection("Sonstiges", extra, "extra") : ""}
         </main>
 
+        ${window.lkTqPrintBlocksHtml?.(plan, options, animal) || ""}
         ${renderSelectedFooter(options)}
       </section>
     `;
@@ -881,6 +884,7 @@
           </div>
         </div>
 
+        ${window.lkTqPrintBlocksHtml?.(plan, options, animal) || ""}
         ${renderSelectedFooter(options)}
       </section>
     `;
