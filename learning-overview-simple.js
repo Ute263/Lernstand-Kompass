@@ -119,7 +119,7 @@
       .sort((a, b) => timestamp(b) - timestamp(a));
   }
 
-  // Für die Druckansichten: Wochenplan-Meldungen der Kinder, die (noch) keinen echten Lernstandseintrag haben.
+  // Für die Druckansichten: Wochenplan-Meldungen der Kinder.
   window.lkWeeklyActivityFor = weeklyActivityFor;
 
   function activityFor(animalId) {

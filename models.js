@@ -572,33 +572,33 @@ const DEFAULT_WORKBOOK_CATALOG = completeWorkbookCatalogPageRanges([
     ["26", "Körper", "Körper"], ["28", "Ecke, Kante, Fläche", "Körper"], ["30", "Würfelgebäude", "Körper"], ["32", "Wortspeicher und Bausteine des Wissens", "Abschluss"]
   ]),
   ...miniMaxCatalog("Teil 1", [
-    ["Wiederholung", "", "2-5", "", "", ""],
-    ["Zahlen bis 100", "", "6-7", "8", "9", "1"],
-    ["Orientierung im Zahlenraum bis 100", "Hunderterfeld, Geheimschrift, Hundertertafel", "10-13", "14", "15", ""],
-    ["Vom Zahlenstrahl zum Rechenstrich", "", "16-17", "18", "", "2"],
-    ["Addition ohne Zehnerübergang", "Ergänzen", "19-22", "23", "24", ""],
-    ["Subtraktion ohne Zehnerübergang", "Ergänzen", "25-28", "29", "30", ""],
-    ["Addition und Subtraktion üben", "Zahlenmauern", "31-32", "33", "", "3"],
-    ["Addition mit Zehnerübergang", "Zuerst bis zum Zehner", "34-38", "39", "40", "4"],
-    ["Subtraktion mit Zehnerübergang", "Zuerst zurück bis zum Zehner, Umkehraufgaben", "41-44", "45", "46", "5"],
-    ["Addition und Subtraktion üben", "", "47-48", "49", "50", "6"],
-    ["Sachrechnen", "", "51-52", "53", "", "7"],
-    ["Multiplikation", "Tauschaufgaben", "54-57", "", "", ""],
-    ["Multiplikation mit 2, 5 und 10", "Einmaleins mit 2, Einmaleins mit 10, Einmaleins mit 5, Einmaleins mit 2, 5 und 10", "58-61", "62", "63", "8"]
+    ["Wiederholung", "", "2-7", "", "", ""],
+    ["Zahlen bis 100", "", "8-11", "12", "13", "1"],
+    ["Orientierung im Zahlenraum bis 100", "Hunderterfeld, Geheimschrift, Hundertertafel", "14-19", "20", "21", ""],
+    ["Vom Zahlenstrahl zum Rechenstrich", "", "22-24", "25", "", "2"],
+    ["Addition ohne Zehnerübergang", "Ergänzen", "26-29", "30", "31", ""],
+    ["Subtraktion ohne Zehnerübergang", "Ergänzen", "32-35", "36", "37", ""],
+    ["Addition und Subtraktion üben", "Zahlenmauern", "38-40", "41", "", "3"],
+    ["Addition mit Zehnerübergang", "Zuerst bis zum Zehner, Zehnertrick", "42-49", "50", "51", "4"],
+    ["Subtraktion mit Zehnerübergang", "Zuerst zurück bis zum Zehner, Zehnertrick, Umkehraufgaben, Kontrolle mit der Umkehraufgabe", "52-59", "60", "61", "5"],
+    ["Addition und Subtraktion üben", "Zahlenmauern", "62-68", "69", "70", "6"],
+    ["Sachrechnen", "", "71-73", "74", "", "7"],
+    ["Multiplikation", "Tauschaufgaben", "75-80", "", "", ""],
+    ["Multiplikation mit 2, 5 und 10", "Einmaleins mit 2, Einmaleins mit 10, Einmaleins mit 5, Einmaleins mit 2, 5 und 10", "81-85", "86", "87", "8"]
   ]),
   ...miniMaxCatalog("Teil 2", [
-    ["Königsaufgaben nutzen", "", "2-3", "4", "", ""],
-    ["Multiplikation", "Einmaleins mit 4, 8, 4 und 8, 3, 6, 9, 3/6/9, 7, 1 und 0", "5-13", "14", "15", "9"],
-    ["Multiplikation üben", "", "16-17", "18", "19", "10"],
-    ["Einmaleins-Tafel", "", "20-21", "22", "", ""],
-    ["Division", "Verteilen, Aufteilen", "23-24", "25", "26", "11"],
-    ["Multiplikation und Division üben", "Umkehraufgaben, Aufgabenfamilien, Kontrolle mit der Umkehraufgabe, Gleichungen und Ungleichungen", "27-31", "32", "33", "12"],
-    ["Sachrechnen", "", "34-36", "", "", ""],
-    ["Addition mit Zehnerübergang", "Zuerst die Zehner zusammen, dann die Einer; zuerst die Zehner dazu, dann die Einer; Zehnertrick", "37-42", "43", "44", "13"],
-    ["Subtraktion mit Zehnerübergang", "Zuerst die Zehner weg, dann die Einer; Zehnertrick; Ergänzen", "45-50", "51", "52", "14"],
-    ["Addition und Subtraktion üben", "Gerade und ungerade Zahlen, geschicktes Rechnen, Gleichungen und Ungleichungen", "53-57", "58", "59", "15"],
-    ["Sachrechnen", "", "60-61", "", "", ""],
-    ["Division mit Rest", "", "62-63", "", "", "16"]
+    ["Königsaufgaben nutzen", "", "2-4", "5", "", ""],
+    ["Multiplikation", "Einmaleins mit 4, 8, 4 und 8, 3, 6, 9, 3/6/9, 7, 1 und 0", "6-14", "15", "16", "9"],
+    ["Multiplikation üben", "", "17-20", "21", "22", "10"],
+    ["Einmaleins-Tafel", "", "23-26", "27", "", ""],
+    ["Division", "Verteilen, Aufteilen", "28-31", "32", "33", "11"],
+    ["Multiplikation und Division üben", "Umkehraufgaben, Aufgabenfamilien, Kontrolle mit der Umkehraufgabe, Gleichungen und Ungleichungen", "34-41", "42", "43", "12"],
+    ["Sachrechnen", "", "44-47", "", "", ""],
+    ["Addition mit Zehnerübergang", "Zuerst die Zehner zusammen, dann die Einer; zuerst die Zehner dazu, dann die Einer; Zehnertrick", "48-55", "56", "57", "13"],
+    ["Subtraktion mit Zehnerübergang", "Zuerst die Zehner weg, dann die Einer; Zehnertrick; Ergänzen", "58-65", "66", "67", "14"],
+    ["Addition und Subtraktion üben", "Gerade und ungerade Zahlen, geschicktes Rechnen, Gleichungen und Ungleichungen", "68-73", "74", "75", "15"],
+    ["Sachrechnen", "", "76-77", "", "", ""],
+    ["Division mit Rest", "", "78-79", "", "", "16"]
   ]),
   ...miniMax2SupplementCatalog("MiniMax 2 – Größen und Sachrechnen", [
     ["Wiederholung", "", "2-5", "", "", ""],
@@ -758,6 +758,167 @@ function miniMax3Catalog(part, rows) {
 
 function miniMax4Catalog(part, rows) {
   return rows.map(([theme, subtheme, pages]) => catalogItem("Mathe", "MiniMax 4", part, theme, "Thema", pages, theme, subtheme ? `Unterthemen: ${subtheme}` : "", ""));
+}
+
+// Frühere (falsche) Seitenangaben von MiniMax 2 Teil 1/Teil 2. Nur noch zum Umstellen gespeicherter Daten.
+const LK_MINIMAX2_ALTE_ZEILEN = {
+  "Teil 1": [
+    ["Wiederholung", "", "2-5", "", "", ""],
+    ["Zahlen bis 100", "", "6-7", "8", "9", "1"],
+    ["Orientierung im Zahlenraum bis 100", "Hunderterfeld, Geheimschrift, Hundertertafel", "10-13", "14", "15", ""],
+    ["Vom Zahlenstrahl zum Rechenstrich", "", "16-17", "18", "", "2"],
+    ["Addition ohne Zehnerübergang", "Ergänzen", "19-22", "23", "24", ""],
+    ["Subtraktion ohne Zehnerübergang", "Ergänzen", "25-28", "29", "30", ""],
+    ["Addition und Subtraktion üben", "Zahlenmauern", "31-32", "33", "", "3"],
+    ["Addition mit Zehnerübergang", "Zuerst bis zum Zehner", "34-38", "39", "40", "4"],
+    ["Subtraktion mit Zehnerübergang", "Zuerst zurück bis zum Zehner, Umkehraufgaben", "41-44", "45", "46", "5"],
+    ["Addition und Subtraktion üben", "", "47-48", "49", "50", "6"],
+    ["Sachrechnen", "", "51-52", "53", "", "7"],
+    ["Multiplikation", "Tauschaufgaben", "54-57", "", "", ""],
+    ["Multiplikation mit 2, 5 und 10", "Einmaleins mit 2, Einmaleins mit 10, Einmaleins mit 5, Einmaleins mit 2, 5 und 10", "58-61", "62", "63", "8"]
+  ],
+  "Teil 2": [
+    ["Königsaufgaben nutzen", "", "2-3", "4", "", ""],
+    ["Multiplikation", "Einmaleins mit 4, 8, 4 und 8, 3, 6, 9, 3/6/9, 7, 1 und 0", "5-13", "14", "15", "9"],
+    ["Multiplikation üben", "", "16-17", "18", "19", "10"],
+    ["Einmaleins-Tafel", "", "20-21", "22", "", ""],
+    ["Division", "Verteilen, Aufteilen", "23-24", "25", "26", "11"],
+    ["Multiplikation und Division üben", "Umkehraufgaben, Aufgabenfamilien, Kontrolle mit der Umkehraufgabe, Gleichungen und Ungleichungen", "27-31", "32", "33", "12"],
+    ["Sachrechnen", "", "34-36", "", "", ""],
+    ["Addition mit Zehnerübergang", "Zuerst die Zehner zusammen, dann die Einer; zuerst die Zehner dazu, dann die Einer; Zehnertrick", "37-42", "43", "44", "13"],
+    ["Subtraktion mit Zehnerübergang", "Zuerst die Zehner weg, dann die Einer; Zehnertrick; Ergänzen", "45-50", "51", "52", "14"],
+    ["Addition und Subtraktion üben", "Gerade und ungerade Zahlen, geschicktes Rechnen, Gleichungen und Ungleichungen", "53-57", "58", "59", "15"],
+    ["Sachrechnen", "", "60-61", "", "", ""],
+    ["Division mit Rest", "", "62-63", "", "", "16"]
+  ]
+};
+
+// Stellt gespeicherte MiniMax-2-Daten (Teil 1/Teil 2) von den früheren, falschen Seitenzahlen auf die
+// richtigen um. Material-IDs bleiben gleich, damit Wochenpläne, Zuordnungen und Meldungen verknüpft bleiben.
+// Seiten in Lernständen/Meldungen werden blockweise umgerechnet (alte Seite -> entsprechender neuer Abschnitt).
+function miniMax2PageMigrationPlan() {
+  if (miniMax2PageMigrationPlan.cache) return miniMax2PageMigrationPlan.cache;
+  const plan = new Map();
+  ["Teil 1", "Teil 2"].forEach((part) => {
+    const oldItems = miniMaxCatalog(part, LK_MINIMAX2_ALTE_ZEILEN[part]);
+    const newItems = DEFAULT_WORKBOOK_CATALOG.filter((item) => item.workbook === "MiniMax 2" && item.part === part && item.category === "Thema");
+    oldItems.forEach((oldItem, index) => {
+      if (newItems[index]) plan.set(oldItem.catalogKey, { old: oldItem, next: newItems[index] });
+    });
+  });
+  miniMax2PageMigrationPlan.cache = plan;
+  return plan;
+}
+
+function miniMax2BlockOf(map, page) {
+  const oldLength = Math.max(1, map.oldEnd - map.oldStart + 1);
+  const newLength = Math.max(1, map.newEnd - map.newStart + 1);
+  const index = Math.min(oldLength - 1, Math.max(0, Number(page) - map.oldStart));
+  const lo = map.newStart + Math.floor(index * newLength / oldLength);
+  const hi = map.newStart + Math.ceil((index + 1) * newLength / oldLength) - 1;
+  return [lo, Math.max(lo, hi)];
+}
+
+function miniMax2RemapPages(list, map) {
+  const out = new Set();
+  (Array.isArray(list) ? list : []).forEach((value) => {
+    const page = Number(value);
+    if (Number.isFinite(page) && page >= map.oldStart && page <= map.oldEnd) {
+      const [lo, hi] = miniMax2BlockOf(map, page);
+      for (let next = lo; next <= hi; next += 1) out.add(String(next));
+    } else {
+      out.add(String(value));
+    }
+  });
+  return [...out].sort((a, b) => Number(a) - Number(b));
+}
+
+function miniMax2RemapPageObject(object, map) {
+  if (!object || typeof object !== "object" || Array.isArray(object)) return object;
+  const result = {};
+  Object.entries(object).forEach(([key, value]) => {
+    const page = Number(key);
+    if (Number.isFinite(page) && page >= map.oldStart && page <= map.oldEnd) {
+      const [lo, hi] = miniMax2BlockOf(map, page);
+      for (let next = lo; next <= hi; next += 1) result[String(next)] = value;
+    } else if (!(key in result)) {
+      result[key] = value;
+    }
+  });
+  return result;
+}
+
+function migrateMiniMax2Pages(state) {
+  const plan = miniMax2PageMigrationPlan();
+  const maps = new Map();
+  let catalog = Array.isArray(state.workbookCatalog) ? state.workbookCatalog : [];
+  catalog = catalog.map((item) => {
+    if (item.workbook !== "MiniMax 2") return item;
+    const hit = plan.get(item.catalogKey);
+    if (!hit) return item;
+    const { old: o, next: n } = hit;
+    // Bereits umgestellt (gleicher Anfang, aber neues Ende) oder unverändert: nichts tun.
+    if (Number(item.endPage || item.page) !== Number(o.endPage) || (o.endPage === n.endPage && o.pageLabel === n.pageLabel && item.competence === n.competence)) return item;
+    maps.set(item.id, { oldStart: o.startPage, oldEnd: o.endPage, newStart: n.startPage, newEnd: n.endPage, label: n.pageLabel, oldLabel: o.pageLabel, key: n.catalogKey });
+    return {
+      ...item,
+      page: n.page, startPage: n.startPage, pageEnd: n.pageEnd, endPage: n.endPage,
+      pageLabel: n.pageLabel, displayPages: n.displayPages, pageRangeMode: n.pageRangeMode,
+      catalogKey: n.catalogKey,
+      competence: item.competence === o.competence ? n.competence : item.competence
+    };
+  });
+  if (!maps.size) return state;
+
+  // Einzelseiten-Einträge, die aus einem migrierten Bereich entstanden sind
+  const rangeMaps = new Map(maps);
+  catalog = catalog.map((item) => {
+    if (item.workbook !== "MiniMax 2" || !String(item.catalogKey || "").includes("|single-page|") || maps.has(item.id)) return item;
+    const range = rangeMaps.get(item.sourceRangeId);
+    const oldPage = Number(item.startPage || item.page || 0);
+    if (!range || !(oldPage >= range.oldStart && oldPage <= range.oldEnd)) return item;
+    const newPage = miniMax2BlockOf(range, oldPage)[0];
+    maps.set(item.id, { oldStart: oldPage, oldEnd: oldPage, newStart: newPage, newEnd: newPage, label: String(newPage), oldLabel: String(oldPage), key: "" });
+    return {
+      ...item,
+      page: newPage, startPage: newPage, endPage: newPage, pageEnd: "",
+      pageLabel: String(newPage), displayPages: formatCatalogDisplayPages(String(newPage)),
+      catalogKey: `${range.key}|single-page|${newPage}`.toLowerCase()
+    };
+  });
+  state.workbookCatalog = catalog;
+
+  state.entries = (state.entries || []).map((entry) => {
+    const map = maps.get(entry.workbookCatalogId);
+    if (!map) return entry;
+    const lo = (page) => miniMax2BlockOf(map, page)[0];
+    const hi = (page) => miniMax2BlockOf(map, page)[1];
+    const inRange = (page) => Number(page) >= map.oldStart && Number(page) <= map.oldEnd;
+    const next = { ...entry };
+    if (inRange(entry.seite)) next.seite = hi(entry.seite);
+    if (inRange(entry.seiteVon)) next.seiteVon = lo(entry.seiteVon);
+    if (inRange(entry.seiteBis)) next.seiteBis = hi(entry.seiteBis);
+    next.catalogStartPage = map.newStart;
+    next.catalogEndPage = map.newEnd;
+    if (String(entry.catalogPages || "") === map.oldLabel || !entry.catalogPages) next.catalogPages = map.label;
+    if (String(entry.pages || "") === map.oldLabel) next.pages = map.label;
+    if (Array.isArray(entry.completedPages)) next.completedPages = miniMax2RemapPages(entry.completedPages, map);
+    if (Array.isArray(entry.openPages)) next.openPages = miniMax2RemapPages(entry.openPages, map);
+    if (entry.pageStatuses) next.pageStatuses = miniMax2RemapPageObject(entry.pageStatuses, map);
+    return next;
+  });
+
+  state.weeklyPlanStatuses = (state.weeklyPlanStatuses || []).map((status) => {
+    const map = maps.get(status.workbookCatalogId || status.catalogId);
+    if (!map) return status;
+    const next = { ...status };
+    if (Array.isArray(status.completedPages)) next.completedPages = miniMax2RemapPages(status.completedPages, map);
+    if (Array.isArray(status.openPages)) next.openPages = miniMax2RemapPages(status.openPages, map);
+    if (status.pageStatuses) next.pageStatuses = miniMax2RemapPageObject(status.pageStatuses, map);
+    if (status.pageUpdatedAt) next.pageUpdatedAt = miniMax2RemapPageObject(status.pageUpdatedAt, map);
+    return next;
+  });
+  return state;
 }
 
 const RETIRED_WRONG_MINIMAX3_SIGNATURES = new Set([
@@ -1376,6 +1537,7 @@ function normalizeState(candidate) {
       .map(normalizeWorkbookMaterialName)
       .filter((item) => !isRetiredDefaultWorkbookCatalogItem(item))
   );
+  migrateMiniMax2Pages(state);
   if (shouldMigrateAbc2ReadingCatalog) {
     state.workbookCatalog = migrateAbc2ReadingCatalog(state.workbookCatalog, state.classes);
   }

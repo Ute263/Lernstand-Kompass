@@ -128,19 +128,16 @@
   }
 })();
 
-
 /* Druckansichten (Tages-/Wochenübersicht, Fortschritt, Hilfe & Kontrolle, Gesamtbericht)
  * lasen bisher nur state.entries. Was Kinder im Wochenplan abhaken, landet aber zuerst in
  * weeklyPlanStatuses und tauchte deshalb im Druck nicht auf, obwohl die Klassenübersicht es zeigt.
- * Diese Aufgaben werden hier für den Druck als zusätzliche (nur gelesene) Einträge ergänzt.
+ * Diese Meldungen werden hier nur für den Druck (nur lesend, nichts wird gespeichert) wie
+ * bestätigte Heft-Einträge behandelt, damit auch Heft und zuletzt bearbeitete Seite stimmen.
  */
 (() => {
   if (typeof buildPrintContext !== 'function') return;
   const basePrintContext = buildPrintContext;
 
-  // Wochenplan-Meldungen genauso behandeln wie bestätigte: in einem Wegwerf-Zustand
-  // in echte Heftfortschritts-Einträge umrechnen (Heft, Teil, erledigte Seiten), damit der
-  // "letzte Stand" im Druck stimmt. Gespeichert wird nichts.
   function augmentedEntries(classId) {
     const extra = [];
     let tmp = state;
@@ -160,7 +157,7 @@
         handled.push({ item, linked, animal });
       });
     });
-    // Zeitstempel: die Umrechnung stempelt "jetzt"; für den Druck gilt der Zeitpunkt der Kindmeldung.
+    // Die Umrechnung stempelt "jetzt"; für den Druck gilt der Zeitpunkt der Kindmeldung.
     const entries = (tmp.entries || []).map((entry) => {
       const match = handled.find(({ item, linked, animal }) => linked && entry.tierID === animal.id
         && entry.weeklyPlanId === item.planId && entry.weeklyPlanDay === item.day && entry.weeklyPlanField === item.field);
@@ -170,7 +167,6 @@
     });
     handled.filter((h) => !h.linked).forEach(({ item, animal }) => {
       const status = typeof normalizeSimpleWorkStatus === 'function' ? normalizeSimpleWorkStatus(item.status) : item.status;
-      const pageNumbers = Array.isArray(item.printPages) ? item.printPages : [];
       const when = item.updatedAt || item.completedAt || item.createdAt || new Date().toISOString();
       extra.push({
         id: `wk-${item.id || `${item.planId}-${item.day}-${item.field}`}`,
@@ -189,7 +185,7 @@
     const classId = classItem?.id || state.activeClassId;
     let entries = null;
     try { entries = augmentedEntries(classId); } catch (error) { console.warn('Wochenplan-Meldungen für den Druck nicht verfügbar', error); }
-    if (!entries || entries.length === (state.entries || []).length && entries.every((e, k) => e === state.entries[k])) {
+    if (!entries || (entries.length === (state.entries || []).length && entries.every((e, k) => e === state.entries[k]))) {
       return basePrintContext(classItem, generatedAt);
     }
     const saved = state;
