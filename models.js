@@ -796,18 +796,18 @@ const LK_MINIMAX2_ALTE_ZEILEN = {
 // Stellt gespeicherte MiniMax-2-Daten (Teil 1/Teil 2) von den früheren, falschen Seitenzahlen auf die
 // richtigen um. Material-IDs bleiben gleich, damit Wochenpläne, Zuordnungen und Meldungen verknüpft bleiben.
 // Seiten in Lernständen/Meldungen werden blockweise umgerechnet (alte Seite -> entsprechender neuer Abschnitt).
-function miniMax2PageMigrationPlan() {
-  if (miniMax2PageMigrationPlan.cache) return miniMax2PageMigrationPlan.cache;
-  const plan = new Map();
+function miniMax2MigrationRows() {
+  if (miniMax2MigrationRows.cache) return miniMax2MigrationRows.cache;
+  const rows = [];
   ["Teil 1", "Teil 2"].forEach((part) => {
     const oldItems = miniMaxCatalog(part, LK_MINIMAX2_ALTE_ZEILEN[part]);
     const newItems = DEFAULT_WORKBOOK_CATALOG.filter((item) => item.workbook === "MiniMax 2" && item.part === part && item.category === "Thema");
     oldItems.forEach((oldItem, index) => {
-      if (newItems[index]) plan.set(oldItem.catalogKey, { old: oldItem, next: newItems[index] });
+      if (newItems[index]) rows.push({ part, title: oldItem.title, old: oldItem, next: newItems[index] });
     });
   });
-  miniMax2PageMigrationPlan.cache = plan;
-  return plan;
+  miniMax2MigrationRows.cache = rows;
+  return rows;
 }
 
 function miniMax2BlockOf(map, page) {
@@ -848,49 +848,95 @@ function miniMax2RemapPageObject(object, map) {
   return result;
 }
 
-function migrateMiniMax2Pages(state) {
-  const plan = miniMax2PageMigrationPlan();
-  const maps = new Map();
-  let catalog = Array.isArray(state.workbookCatalog) ? state.workbookCatalog : [];
-  catalog = catalog.map((item) => {
-    if (item.workbook !== "MiniMax 2") return item;
-    const hit = plan.get(item.catalogKey);
-    if (!hit) return item;
-    const { old: o, next: n } = hit;
-    // Bereits umgestellt (gleicher Anfang, aber neues Ende) oder unverändert: nichts tun.
-    if (Number(item.endPage || item.page) !== Number(o.endPage) || (o.endPage === n.endPage && o.pageLabel === n.pageLabel && item.competence === n.competence)) return item;
-    maps.set(item.id, { oldStart: o.startPage, oldEnd: o.endPage, newStart: n.startPage, newEnd: n.endPage, label: n.pageLabel, oldLabel: o.pageLabel, key: n.catalogKey });
-    return {
-      ...item,
-      page: n.page, startPage: n.startPage, pageEnd: n.pageEnd, endPage: n.endPage,
-      pageLabel: n.pageLabel, displayPages: n.displayPages, pageRangeMode: n.pageRangeMode,
-      catalogKey: n.catalogKey,
-      competence: item.competence === o.competence ? n.competence : item.competence
-    };
-  });
-  if (!maps.size) return state;
+function miniMax2ReplaceIds(value, idMap) {
+  if (typeof value === "string") {
+    if (idMap.has(value)) return idMap.get(value);
+    if (value.includes(":")) {
+      const parts = value.split(":");
+      if (parts.some((part) => idMap.has(part))) return parts.map((part) => idMap.get(part) || part).join(":");
+    }
+    return value;
+  }
+  if (Array.isArray(value)) {
+    let changed = false;
+    const next = value.map((item) => { const result = miniMax2ReplaceIds(item, idMap); if (result !== item) changed = true; return result; });
+    return changed ? next : value;
+  }
+  if (value && typeof value === "object") {
+    let changed = false;
+    const next = {};
+    Object.keys(value).forEach((key) => {
+      const result = miniMax2ReplaceIds(value[key], idMap);
+      if (result !== value[key]) changed = true;
+      next[key] = result;
+    });
+    return changed ? next : value;
+  }
+  return value;
+}
 
-  // Einzelseiten-Einträge, die aus einem migrierten Bereich entstanden sind
-  const rangeMaps = new Map(maps);
-  catalog = catalog.map((item) => {
-    if (item.workbook !== "MiniMax 2" || !String(item.catalogKey || "").includes("|single-page|") || maps.has(item.id)) return item;
-    const range = rangeMaps.get(item.sourceRangeId);
+function migrateMiniMax2Pages(state) {
+  const catalog = Array.isArray(state.workbookCatalog) ? state.workbookCatalog : [];
+  const isMain = (item) => item.workbook === "MiniMax 2" && ["Teil 1", "Teil 2"].includes(item.part) && item.category === "Thema"
+    && !String(item.catalogKey || "").includes("|single-page|") && !item.sourceRangeId;
+  const candidatesAll = catalog.filter(isMain);
+  if (!candidatesAll.length) return state;
+
+  const rows = miniMax2MigrationRows();
+  const classIds = [...new Set(candidatesAll.map((item) => item.classId))];
+  const maps = new Map();     // alte Material-ID -> Seitenumrechnung (nur für noch alte Einträge)
+  const idMap = new Map();    // doppelter Eintrag -> behaltener Eintrag
+  const remove = new Set();
+  const converted = new Map(); // ID -> neue Seitenfelder
+
+  classIds.forEach((classId) => {
+    rows.forEach((row) => {
+      const o = row.old, n = row.next;
+      const found = candidatesAll.filter((item) => item.classId === classId && item.part === row.part
+        && (item.title || item.area) === row.title && [o.startPage, n.startPage].includes(Number(item.startPage || item.page)));
+      if (!found.length) return;
+      const isNew = (item) => Number(item.startPage || item.page) === n.startPage
+        && (o.startPage !== n.startPage || Number(item.endPage || item.pageEnd || item.page) === n.endPage);
+      const legacy = found.filter((item) => !isNew(item));
+      const fresh = found.filter(isNew);
+      const keeper = legacy[0] || fresh[0];
+      found.forEach((item) => { if (item !== keeper) { idMap.set(item.id, keeper.id); remove.add(item.id); } });
+      const map = { oldStart: o.startPage, oldEnd: o.endPage, newStart: n.startPage, newEnd: n.endPage, label: n.pageLabel, oldLabel: o.pageLabel, key: n.catalogKey };
+      legacy.forEach((item) => maps.set(item.id, map));
+      if (legacy.length) {
+        converted.set(keeper.id, {
+          page: n.page, startPage: n.startPage, pageEnd: n.pageEnd, endPage: n.endPage,
+          pageLabel: n.pageLabel, displayPages: n.displayPages, pageRangeMode: n.pageRangeMode,
+          catalogKey: n.catalogKey, competence: keeper.competence === o.competence || !keeper.competence ? n.competence : keeper.competence
+        });
+      }
+    });
+  });
+  if (!converted.size && !idMap.size) return state;
+
+  // Einzelseiten-Einträge aus einem umgestellten Bereich
+  const singles = new Map();
+  catalog.forEach((item) => {
+    if (!item.sourceRangeId || remove.has(item.id) || !String(item.catalogKey || "").includes("|single-page|")) return;
+    const range = maps.get(item.sourceRangeId);
     const oldPage = Number(item.startPage || item.page || 0);
-    if (!range || !(oldPage >= range.oldStart && oldPage <= range.oldEnd)) return item;
+    if (!range || !(oldPage >= range.oldStart && oldPage <= range.oldEnd)) return;
     const newPage = miniMax2BlockOf(range, oldPage)[0];
     maps.set(item.id, { oldStart: oldPage, oldEnd: oldPage, newStart: newPage, newEnd: newPage, label: String(newPage), oldLabel: String(oldPage), key: "" });
-    return {
-      ...item,
-      page: newPage, startPage: newPage, endPage: newPage, pageEnd: "",
-      pageLabel: String(newPage), displayPages: formatCatalogDisplayPages(String(newPage)),
-      catalogKey: `${range.key}|single-page|${newPage}`.toLowerCase()
-    };
+    singles.set(item.id, { page: newPage, startPage: newPage, endPage: newPage, pageEnd: "", pageLabel: String(newPage), displayPages: formatCatalogDisplayPages(String(newPage)), catalogKey: `${range.key}|single-page|${newPage}`.toLowerCase() });
   });
-  state.workbookCatalog = catalog;
 
-  state.entries = (state.entries || []).map((entry) => {
-    const map = maps.get(entry.workbookCatalogId);
-    if (!map) return entry;
+  state.workbookCatalog = catalog
+    .filter((item) => !remove.has(item.id))
+    .map((item) => {
+      let next = item;
+      if (converted.has(item.id)) next = { ...next, ...converted.get(item.id) };
+      if (singles.has(item.id)) next = { ...next, ...singles.get(item.id) };
+      if (next.sourceRangeId && idMap.has(next.sourceRangeId)) next = { ...next, sourceRangeId: idMap.get(next.sourceRangeId) };
+      return next;
+    });
+
+  const remapPagesOf = (entry, map) => {
     const lo = (page) => miniMax2BlockOf(map, page)[0];
     const hi = (page) => miniMax2BlockOf(map, page)[1];
     const inRange = (page) => Number(page) >= map.oldStart && Number(page) <= map.oldEnd;
@@ -898,26 +944,29 @@ function migrateMiniMax2Pages(state) {
     if (inRange(entry.seite)) next.seite = hi(entry.seite);
     if (inRange(entry.seiteVon)) next.seiteVon = lo(entry.seiteVon);
     if (inRange(entry.seiteBis)) next.seiteBis = hi(entry.seiteBis);
-    next.catalogStartPage = map.newStart;
-    next.catalogEndPage = map.newEnd;
-    if (String(entry.catalogPages || "") === map.oldLabel || !entry.catalogPages) next.catalogPages = map.label;
+    if ("catalogStartPage" in entry) next.catalogStartPage = map.newStart;
+    if ("catalogEndPage" in entry) next.catalogEndPage = map.newEnd;
+    if (String(entry.catalogPages || "") === map.oldLabel || ("catalogPages" in entry && !entry.catalogPages)) next.catalogPages = map.label;
     if (String(entry.pages || "") === map.oldLabel) next.pages = map.label;
-    if (Array.isArray(entry.completedPages)) next.completedPages = miniMax2RemapPages(entry.completedPages, map);
-    if (Array.isArray(entry.openPages)) next.openPages = miniMax2RemapPages(entry.openPages, map);
-    if (entry.pageStatuses) next.pageStatuses = miniMax2RemapPageObject(entry.pageStatuses, map);
+    ["completedPages", "openPages"].forEach((key) => { if (Array.isArray(entry[key])) next[key] = miniMax2RemapPages(entry[key], map); });
+    ["pageStatuses", "pageUpdatedAt"].forEach((key) => { if (entry[key]) next[key] = miniMax2RemapPageObject(entry[key], map); });
     return next;
-  });
+  };
 
+  state.entries = (state.entries || []).map((entry) => {
+    const map = maps.get(entry.workbookCatalogId);
+    return map ? remapPagesOf(entry, map) : entry;
+  });
   state.weeklyPlanStatuses = (state.weeklyPlanStatuses || []).map((status) => {
     const map = maps.get(status.workbookCatalogId || status.catalogId);
-    if (!map) return status;
-    const next = { ...status };
-    if (Array.isArray(status.completedPages)) next.completedPages = miniMax2RemapPages(status.completedPages, map);
-    if (Array.isArray(status.openPages)) next.openPages = miniMax2RemapPages(status.openPages, map);
-    if (status.pageStatuses) next.pageStatuses = miniMax2RemapPageObject(status.pageStatuses, map);
-    if (status.pageUpdatedAt) next.pageUpdatedAt = miniMax2RemapPageObject(status.pageUpdatedAt, map);
-    return next;
+    return map ? remapPagesOf(status, map) : status;
   });
+
+  if (idMap.size) {
+    ["weeklyPlans", "weeklyPlanStatuses", "workbookAssignments", "workbookAssignmentStatuses", "childWorkbookReports", "entries", "activeWorkbookMaterials"].forEach((key) => {
+      if (Array.isArray(state[key])) state[key] = miniMax2ReplaceIds(state[key], idMap);
+    });
+  }
   return state;
 }
 

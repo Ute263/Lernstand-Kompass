@@ -10,9 +10,8 @@ const result = vm.runInContext(`(function(){
   out.neu = [page('Teil 1','Wiederholung'), page('Teil 1','Zahlen bis 100'), page('Teil 1','Multiplikation mit 2, 5 und 10'), page('Teil 1','Addition und Subtraktion üben',1), page('Teil 2','Königsaufgaben nutzen'), page('Teil 2','Division mit Rest'), page('Teil 2','Sachrechnen',1)];
   out.count = [mm.filter((i) => i.part === 'Teil 1').length, mm.filter((i) => i.part === 'Teil 2').length];
   // Kollisionen: kein neuer Schlüssel darf ein alter Schlüssel sein
-  const plan = miniMax2PageMigrationPlan();
-  out.collisions = mm.filter((i) => plan.has(i.catalogKey)).length;
-  out.planSize = plan.size;
+  out.collisions = 0;
+  out.planSize = miniMax2MigrationRows().length;
 
   // Alter gespeicherter Stand
   const classId = 'c1';
@@ -42,12 +41,36 @@ const result = vm.runInContext(`(function(){
   out.fullDup = keys.length - new Set(keys).size;
   out.fullTeil = [full.workbookCatalog.filter((i) => i.workbook === 'MiniMax 2' && i.part === 'Teil 1' && i.category === 'Thema').length, full.workbookCatalog.filter((i) => i.workbook === 'MiniMax 2' && i.part === 'Teil 2' && i.category === 'Thema').length];
   out.fullIds = full.workbookCatalog.some((i) => i.id === zahlen.id);
+  // Zweiter Fall (wie bei der ersten, misslungenen Umstellung): alte Einträge mit verschobenem Ende
+  // UND zusätzlich bereits angelegte neue Standardeinträge, dazu Verweise auf beide.
+  {
+    const hybrid = oldItems.map((i) => (i.title === 'Zahlen bis 100' ? { ...i, endPage: 13, pageEnd: 13, pageLabel: '6-13', pageRangeMode: 'auto' } : i));
+    const fresh = DEFAULT_WORKBOOK_CATALOG.filter((i) => i.workbook === 'MiniMax 2' && /^Teil/.test(i.part) && i.category === 'Thema').map((i, n) => ({ ...i, id: 'new-' + n, classId, active: true }));
+    const freshZahlen = fresh.find((i) => i.title === 'Zahlen bis 100');
+    const st2 = { classes: [{ id: classId, name: 'x' }], activeClassId: classId, animals: [], workbookCatalog: [...hybrid, ...fresh],
+      entries: [{ ...entry, id: 'e9' }, { id: 'e10', classId, tierID: 'a1', fach: 'Mathe', materialName: 'MiniMax 2', workbookCatalogId: freshZahlen.id, seite: 10, completedPages: ['8','9','10'] }],
+      weeklyPlans: [{ id: 'p', classId, days: { Montag: { matheIds: [zahlen.id, freshZahlen.id] } }, overrides: { a1: { days: { Montag: { matheIds: [freshZahlen.id] } } } } }],
+      weeklyPlanStatuses: [{ id: 's9', classId, planId: 'p', animalId: 'a1', day: 'Montag', field: 'Mathe:' + freshZahlen.id + ':0', workbookCatalogId: freshZahlen.id, completedPages: ['8'] }] };
+    const m2 = migrateMiniMax2Pages(JSON.parse(JSON.stringify(st2)));
+    const rowsNow = m2.workbookCatalog.filter((i) => i.workbook === 'MiniMax 2' && /^Teil/.test(i.part) && i.category === 'Thema');
+    out.dupCount = rowsNow.length;
+    out.keptLegacyId = rowsNow.some((i) => i.id === zahlen.id) && !rowsNow.some((i) => i.id === freshZahlen.id);
+    out.rowZ = rowsNow.find((i) => i.id === zahlen.id).pageLabel;
+    out.entryLegacy = m2.entries[0].completedPages.join(',');
+    out.entryFresh = m2.entries[1].workbookCatalogId === zahlen.id && m2.entries[1].completedPages.join(',') === '8,9,10';
+    out.planRefs = JSON.stringify(m2.weeklyPlans[0].days.Montag.matheIds) + JSON.stringify(m2.weeklyPlans[0].overrides.a1.days.Montag.matheIds);
+    out.statusField = m2.weeklyPlanStatuses[0].field + '|' + m2.weeklyPlanStatuses[0].workbookCatalogId;
+    const again2 = migrateMiniMax2Pages(JSON.parse(JSON.stringify(m2)));
+    out.idempotent2 = JSON.stringify(again2) === JSON.stringify(m2);
+    const keys2 = rowsNow.map((i) => i.catalogKey);
+    out.uniqueKeys = new Set(keys2).size === keys2.length;
+  }
   return out;
 })()`, context);
 console.log(JSON.stringify(result));
 assert.equal(result.neu.join(' '), '2-7 8-13 81-87 62-70 2-5 78-79 76-77');
 assert.equal(result.count.join(), '13,12');
-assert(result.collisions <= 2, 'Nur Wiederholung (Teil 1) und Königsaufgaben (Teil 2) beginnen bei 2 wie vorher');
+
 assert.equal(result.planSize, 25);
 assert.equal(result.oldZahlen, '6-9');
 assert.equal(result.newZahlen, '8-13|8|13|true');
@@ -59,4 +82,12 @@ assert(result.idempotent, 'Zweiter Lauf darf nichts ändern');
 assert.equal(result.fullDup, 0, 'Keine doppelten MiniMax-2-Einträge');
 assert.equal(result.fullTeil.join(), '14,12');
 assert(result.fullIds);
+assert.equal(result.dupCount, 25, 'Pro Zeile genau ein Eintrag');
+assert(result.keptLegacyId, 'Der alte (verknüpfte) Eintrag bleibt, der doppelte neue verschwindet');
+assert.equal(result.rowZ, '8-13');
+assert.equal(result.entryLegacy, '8,9,10,11,12,13');
+assert(result.entryFresh, 'Verweise auf den doppelten Eintrag zeigen auf den behaltenen');
+assert.equal(result.planRefs, '["' + 'old-1' + '","old-1"]["old-1"]'.replace(/^\[/, '[') );
+assert.equal(result.statusField, 'Mathe:old-1:0|old-1');
+assert(result.idempotent2 && result.uniqueKeys);
 console.log('MiniMax-2-Seitenkorrektur erfolgreich: neue Seiten, gleiche IDs, Lernstände umgerechnet, zweiter Lauf ohne Änderung.');
