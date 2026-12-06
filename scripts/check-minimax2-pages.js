@@ -90,4 +90,23 @@ assert(result.entryFresh, 'Verweise auf den doppelten Eintrag zeigen auf den beh
 assert.equal(result.planRefs, '["' + 'old-1' + '","old-1"]["old-1"]'.replace(/^\[/, '[') );
 assert.equal(result.statusField, 'Mathe:old-1:0|old-1');
 assert(result.idempotent2 && result.uniqueKeys);
+
+// Einzelseiten ohne Bereichs-Verweis (älterer Stand, neue Hauptbereiche) werden umgehängt und dedupliziert
+{
+  const res = vm.runInContext(`(function(){
+    const classId = 'c1';
+    const base = DEFAULT_WORKBOOK_CATALOG.filter((i) => i.workbook === 'MiniMax 2' && i.part === 'Teil 1' && i.category === 'Thema').map((i, n) => ({ ...i, id: 'n-' + n, classId, active: true }));
+    const oldZ = miniMaxCatalog('Teil 1', LK_MINIMAX2_ALTE_ZEILEN['Teil 1']).find((i) => i.title === 'Zahlen bis 100');
+    const mk = (id, page) => ({ ...oldZ, id, classId, active: true, catalogKey: oldZ.catalogKey + '|single-page|' + page, page, startPage: page, endPage: page, pageEnd: '', pageLabel: String(page) });
+    const entry = { id: 'e', classId, workbookCatalogId: 's8b', completedPages: ['8'], seite: 8, seiteVon: 8, seiteBis: 8 };
+    const st = { classes: [{ id: classId, name: 'x' }], activeClassId: classId, animals: [], workbookCatalog: [...base, mk('s8a', 8), mk('s8b', 8), mk('s6', 6)], entries: [entry] };
+    const m = migrateMiniMax2Pages(JSON.parse(JSON.stringify(st)));
+    const singles = m.workbookCatalog.filter((i) => String(i.catalogKey).includes('single-page'));
+    return { keys: singles.map((i) => i.startPage + '|' + i.area).sort().join(), entry: m.entries[0].workbookCatalogId + '|' + m.entries[0].completedPages.join(), again: JSON.stringify(migrateMiniMax2Pages(JSON.parse(JSON.stringify(m)))) === JSON.stringify(m) };
+  })()`, context);
+  console.log(JSON.stringify(res));
+  assert.equal(res.keys, '11|Zahlen bis 100,8|Zahlen bis 100');
+  assert.equal(res.entry, 's8a|11');
+  assert(res.again);
+}
 console.log('MiniMax-2-Seitenkorrektur erfolgreich: neue Seiten, gleiche IDs, Lernstände umgerechnet, zweiter Lauf ohne Änderung.');
