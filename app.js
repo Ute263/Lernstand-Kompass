@@ -6067,6 +6067,14 @@ function renderAssessmentResultsEditor(assessment) {
       <button class="secondary" type="button" onclick="closeAssessmentResults()">Zur Übersicht</button>
       <h2>Ergebnisse eintragen</h2>
       <p class="message"><strong>${escapeHtml(assessment.titel)}</strong> · ${escapeHtml(assessment.fach)} · ${escapeHtml(assessment.bereich || "ohne Bereich")} · ${assessment.datum ? formatGermanDate(assessment.datum) : "ohne Datum"}${maxPoints ? ` · max. ${escapeHtml(maxPoints)} Punkte` : ""}</p>
+      ${showPoints && !tasks.length ? `
+        <div class="assessment-max-row">
+          <label class="field">Maximale Punktzahl
+            <input class="text-input small-input" type="number" min="0.5" step="0.5" value="${escapeAttribute(assessment.maxPunkte || "")}" placeholder="z. B. 20" onchange="setAssessmentMaxPoints('${assessment.id}', this.value)">
+          </label>
+          ${maxPoints ? "" : `<p class="assessment-max-hint">Bitte zuerst die maximale Punktzahl eintragen. Dann berechnet die App Gesamt, Prozent und einen Notenvorschlag.</p>`}
+        </div>
+      ` : ""}
       <div class="table-scroll">
         <table class="assessment-result-table">
           <thead>
@@ -6088,16 +6096,16 @@ function renderAssessmentResultsEditor(assessment) {
               const result = assessmentResultFor(assessment.id, animal.id);
               const summary = calculateAssessmentResultSummary(assessment, result);
               return `
-                <tr>
+                <tr data-lk-assessment-row="${escapeAttribute(animal.id)}">
                   <td><strong>${teacherAnimalLabel(animal)}</strong></td>
                   ${showPoints && tasks.length ? tasks.map((task) => `<td><input class="text-input small-input" type="number" min="0" max="${escapeAttribute(task.maxPoints)}" step="0.5" value="${escapeAttribute(result?.taskPoints?.[task.id] ?? "")}" onchange="updateAssessmentTaskPoint('${assessment.id}', '${animal.id}', '${task.id}', this.value)"></td>`).join("") : ""}
                   ${showPoints && !tasks.length ? `<td><input class="text-input small-input" type="number" min="0" step="0.5" value="${escapeAttribute(result?.punkte ?? "")}" onchange="updateAssessmentResult('${assessment.id}', '${animal.id}', 'punkte', this.value)"></td>` : ""}
-                  ${showPoints ? `<td>${escapeHtml(summary.pointsLabel)}</td><td>${escapeHtml(summary.percentLabel)}</td><td>${escapeHtml(summary.rating || "–")}</td>` : ""}
-                  ${showPoints ? `<td><select class="select-input small-input" onchange="updateAssessmentResult('${assessment.id}', '${animal.id}', 'finalRating', this.value)">${["", "sehr gut", "gut", "befriedigend", "ausreichend", "mangelhaft", "ungenügend"].map((rating) => `<option value="${rating}" ${String(result?.finalRating || "") === rating ? "selected" : ""}>${rating || "–"}</option>`).join("")}</select></td>` : ""}
+                  ${showPoints ? `<td data-lk-sum="points">${escapeHtml(summary.pointsLabel)}</td><td data-lk-sum="percent">${escapeHtml(summary.percentLabel)}</td><td data-lk-sum="rating">${escapeHtml(summary.note ? `${summary.rating} (${summary.note})` : "–")}</td>` : ""}
+                  ${showPoints ? `<td><select class="select-input small-input" data-lk-final="rating" onchange="updateAssessmentResult('${assessment.id}', '${animal.id}', 'finalRating', this.value)">${["", "sehr gut", "gut", "befriedigend", "ausreichend", "mangelhaft", "ungenügend"].map((rating) => `<option value="${rating}" ${String(result?.finalRating || "") === rating ? "selected" : ""}>${rating || "–"}</option>`).join("")}</select></td>` : ""}
                   ${showNote ? `<td><select class="select-input small-input" onchange="updateAssessmentResult('${assessment.id}', '${animal.id}', 'note', this.value)">${["", "1", "2", "3", "4", "5", "6"].map((note) => `<option value="${note}" ${String(result?.note || "") === note ? "selected" : ""}>${note || "–"}</option>`).join("")}</select></td>` : ""}
-                  ${showPoints ? `<td><select class="select-input small-input" onchange="updateAssessmentResult('${assessment.id}', '${animal.id}', 'finalNote', this.value)">${["", "1", "2", "3", "4", "5", "6"].map((note) => `<option value="${note}" ${String(result?.finalNote || "") === note ? "selected" : ""}>${note || "–"}</option>`).join("")}</select></td>` : ""}
+                  ${showPoints ? `<td><select class="select-input small-input" data-lk-final="note" onchange="updateAssessmentResult('${assessment.id}', '${animal.id}', 'finalNote', this.value)">${["", "1", "2", "3", "4", "5", "6"].map((note) => `<option value="${note}" ${String(result?.finalNote || "") === note ? "selected" : ""}>${note || "–"}</option>`).join("")}</select></td>` : ""}
                   ${showSymbol ? `<td><select class="select-input small-input" onchange="updateAssessmentResult('${assessment.id}', '${animal.id}', 'symbol', this.value)">${["", ...ASSESSMENT_SYMBOLS].map((symbol) => `<option value="${escapeAttribute(symbol)}" ${String(result?.symbol || "") === symbol ? "selected" : ""}>${symbol || "–"}</option>`).join("")}</select></td>` : ""}
-                  <td><select class="select-input" onchange="updateAssessmentResult('${assessment.id}', '${animal.id}', 'status', this.value)">${ASSESSMENT_RESULT_STATUSES.map((status) => `<option value="${escapeAttribute(status)}" ${String(result?.status || "eingetragen") === status ? "selected" : ""}>${escapeHtml(status)}</option>`).join("")}</select></td>
+                  <td><select class="select-input assessment-status-select" onchange="updateAssessmentResult('${assessment.id}', '${animal.id}', 'status', this.value)">${ASSESSMENT_RESULT_STATUSES.map((status) => `<option value="${escapeAttribute(status)}" ${String(result?.status || "eingetragen") === status ? "selected" : ""}>${escapeHtml(status)}</option>`).join("")}</select></td>
                   <td><input class="text-input" maxlength="120" value="${escapeAttribute(result?.remark || "")}" onchange="updateAssessmentResult('${assessment.id}', '${animal.id}', 'remark', this.value)" placeholder="kurz und sachlich"></td>
                 </tr>
               `;
@@ -7223,6 +7231,7 @@ async function updateAssessmentResult(assessmentId, animalId, field, value) {
   });
   const others = (state.assessmentResults || []).filter((item) => !(item.assessmentId === assessmentId && item.animalId === animalId));
   await persist({ ...state, assessmentResults: withAssessmentPercentiles(assessmentId, [...others, result]) });
+  refreshAssessmentResultRow(assessmentId, animalId);
 }
 
 async function updateAssessmentTaskPoint(assessmentId, animalId, taskId, value) {
@@ -7253,6 +7262,45 @@ async function updateAssessmentTaskPoint(assessmentId, animalId, taskId, value) 
   });
   const others = (state.assessmentResults || []).filter((item) => !(item.assessmentId === assessmentId && item.animalId === animalId));
   await persist({ ...state, assessmentResults: withAssessmentPercentiles(assessmentId, [...others, result]) });
+  refreshAssessmentResultRow(assessmentId, animalId);
+}
+
+// Aktualisiert Gesamt, %, Vorschlag und die vorausgefüllte Bewertung/Note einer Zeile direkt,
+// ohne die ganze Seite neu zu zeichnen (sonst verliert das nächste Eingabefeld auf dem iPad den Fokus).
+function refreshAssessmentResultRow(assessmentId, animalId) {
+  if (typeof document === "undefined" || assessmentEditorId !== assessmentId) return;
+  const assessment = (state.assessments || []).find((item) => item.id === assessmentId);
+  const row = Array.from(document.querySelectorAll("tr[data-lk-assessment-row]")).find((item) => item.dataset.lkAssessmentRow === animalId);
+  if (!assessment || !row) return;
+  const result = assessmentResultFor(assessmentId, animalId);
+  const summary = calculateAssessmentResultSummary(assessment, result);
+  const setText = (key, text) => {
+    const cell = row.querySelector(`[data-lk-sum="${key}"]`);
+    if (cell) cell.textContent = text;
+  };
+  setText("points", summary.pointsLabel);
+  setText("percent", summary.percentLabel);
+  setText("rating", summary.note ? `${summary.rating} (${summary.note})` : "–");
+  const ratingSelect = row.querySelector('[data-lk-final="rating"]');
+  if (ratingSelect && ratingSelect !== document.activeElement) ratingSelect.value = result?.finalRating || "";
+  const noteSelect = row.querySelector('[data-lk-final="note"]');
+  if (noteSelect && noteSelect !== document.activeElement) noteSelect.value = result?.finalNote || "";
+}
+
+// Höchstpunktzahl nachträglich setzen (nur bei LZK ohne Aufgabenliste) und alle Ergebnisse neu berechnen.
+async function setAssessmentMaxPoints(assessmentId, value) {
+  const assessment = (state.assessments || []).find((item) => item.id === assessmentId);
+  if (!assessment || assessmentTasksFor(assessmentId).length) return;
+  const number = Number(String(value).replace(",", "."));
+  const maxPunkte = Number.isFinite(number) && number > 0 ? number : "";
+  const timestamp = nowIso();
+  const updatedAssessment = { ...assessment, maxPunkte, updatedAt: timestamp };
+  const assessments = (state.assessments || []).map((item) => item.id === assessmentId ? updatedAssessment : item);
+  const recalculated = (state.assessmentResults || []).map((item) => {
+    if (item.assessmentId !== assessmentId) return item;
+    return enrichAssessmentResult(updatedAssessment, { ...item, maxPunkteSnapshot: maxPunkte, updatedAt: timestamp });
+  });
+  await persistAndRender({ ...state, assessments, assessmentResults: withAssessmentPercentiles(assessmentId, recalculated) });
 }
 
 function cleanAssessmentResultValue(field, value) {
@@ -9616,6 +9664,9 @@ function calculateAssessmentResultSummary(assessment, result) {
 
 function enrichAssessmentResult(assessment, result) {
   const summary = calculateAssessmentResultSummary(assessment, result);
+  // Eine Bewertung/Note, die noch dem alten Vorschlag entspricht, gilt als automatisch und wird mitgeführt.
+  const ratingIsAuto = !result.finalRating || result.finalRating === (result.suggestedRating || "");
+  const noteIsAuto = !result.finalNote || result.finalNote === (result.suggestedNote || "");
   return {
     ...result,
     punkte: summary.totalPoints !== "" ? summary.totalPoints : result.punkte ?? "",
@@ -9624,8 +9675,8 @@ function enrichAssessmentResult(assessment, result) {
     percentage: summary.percentage,
     suggestedRating: summary.rating,
     suggestedNote: summary.note,
-    finalRating: result.finalRating || summary.rating || "",
-    finalNote: result.finalNote || result.note || summary.note || ""
+    finalRating: ratingIsAuto ? (summary.rating || "") : result.finalRating,
+    finalNote: noteIsAuto ? (summary.note || result.note || "") : result.finalNote
   };
 }
 
@@ -9644,11 +9695,12 @@ function withAssessmentPercentiles(assessmentId, results) {
 function ratingForPercentage(percentage) {
   const value = Number(percentage);
   if (!Number.isFinite(value)) return "";
-  if (value >= 96) return "sehr gut";
-  if (value >= 87) return "gut";
-  if (value >= 71) return "befriedigend";
+  // Notenschlüssel der Lehrkraft (07.12.2026). Grundlage ist der angezeigte, auf ganze Prozent gerundete Wert.
+  if (value >= 91) return "sehr gut";
+  if (value >= 80) return "gut";
+  if (value >= 65) return "befriedigend";
   if (value >= 50) return "ausreichend";
-  if (value >= 21) return "mangelhaft";
+  if (value >= 11) return "mangelhaft";
   return "ungenügend";
 }
 

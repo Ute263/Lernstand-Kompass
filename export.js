@@ -547,12 +547,12 @@ function addAssessmentLegendSheet(workbook, report) {
   setupSheet(sheet, { orientation: "portrait", widths: [24, 24, 16, 38] });
   addTitleBlock(sheet, "Bewertungsschlüssel", `Export für: ${report.scopeLabel}`, report.generatedAt, 4);
   const lastRow = addTable(sheet, 5, ["Bewertung", "Prozentwert", "Note", "Erklärung"], [
-    ["sehr gut", "100 % bis 96 %", "1", "sicher erreicht"],
-    ["gut", "95 % bis 87 %", "2", "weitgehend sicher erreicht"],
-    ["befriedigend", "86 % bis 71 %", "3", "grundlegend erreicht"],
-    ["ausreichend", "70 % bis 50 %", "4", "teilweise erreicht"],
-    ["mangelhaft", "49 % bis 21 %", "5", "Unterstützung prüfen"],
-    ["ungenügend", "20 % bis 0 %", "6", "Unterstützung prüfen"],
+    ["sehr gut", "100 % bis 91 %", "1", "sicher erreicht"],
+    ["gut", "90 % bis 80 %", "2", "weitgehend sicher erreicht"],
+    ["befriedigend", "79 % bis 65 %", "3", "grundlegend erreicht"],
+    ["ausreichend", "64 % bis 50 %", "4", "teilweise erreicht"],
+    ["mangelhaft", "49 % bis 11 %", "5", "Unterstützung prüfen"],
+    ["ungenügend", "10 % bis 0 %", "6", "Unterstützung prüfen"],
     ["++", "Symbol", "", "sehr sicher"],
     ["+", "Symbol", "", "sicher"],
     ["o", "Symbol", "", "im Aufbau"],
