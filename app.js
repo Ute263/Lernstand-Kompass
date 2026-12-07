@@ -9695,11 +9695,12 @@ function withAssessmentPercentiles(assessmentId, results) {
 function ratingForPercentage(percentage) {
   const value = Number(percentage);
   if (!Number.isFinite(value)) return "";
-  if (value >= 96) return "sehr gut";
-  if (value >= 87) return "gut";
-  if (value >= 71) return "befriedigend";
+  // Notenschlüssel der Lehrkraft (07.12.2026). Grundlage ist der angezeigte, auf ganze Prozent gerundete Wert.
+  if (value >= 91) return "sehr gut";
+  if (value >= 80) return "gut";
+  if (value >= 65) return "befriedigend";
   if (value >= 50) return "ausreichend";
-  if (value >= 21) return "mangelhaft";
+  if (value >= 11) return "mangelhaft";
   return "ungenügend";
 }
 
