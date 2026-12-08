@@ -888,6 +888,7 @@ function migrateMiniMax2Pages(state) {
   const idMap = new Map();    // doppelter Eintrag -> behaltener Eintrag
   const remove = new Set();
   const converted = new Map(); // ID -> neue Seitenfelder
+  const rowInfo = [];          // pro Klasse und Zeile: behaltener Hauptbereich
 
   classIds.forEach((classId) => {
     rows.forEach((row) => {
@@ -900,6 +901,7 @@ function migrateMiniMax2Pages(state) {
       const legacy = found.filter((item) => !isNew(item));
       const fresh = found.filter(isNew);
       const keeper = legacy[0] || fresh[0];
+      rowInfo.push({ classId, row, keeperId: keeper.id });
       found.forEach((item) => { if (item !== keeper) { idMap.set(item.id, keeper.id); remove.add(item.id); } });
       const map = { oldStart: o.startPage, oldEnd: o.endPage, newStart: n.startPage, newEnd: n.endPage, label: n.pageLabel, oldLabel: o.pageLabel, key: n.catalogKey };
       legacy.forEach((item) => maps.set(item.id, map));
@@ -912,10 +914,10 @@ function migrateMiniMax2Pages(state) {
       }
     });
   });
-  if (!converted.size && !idMap.size) return state;
 
   // Einzelseiten-Einträge aus einem umgestellten Bereich
   const singles = new Map();
+  const legacySingles = [];
   catalog.forEach((item) => {
     if (!item.sourceRangeId || remove.has(item.id) || !String(item.catalogKey || "").includes("|single-page|")) return;
     const range = maps.get(item.sourceRangeId);
@@ -925,6 +927,37 @@ function migrateMiniMax2Pages(state) {
     maps.set(item.id, { oldStart: oldPage, oldEnd: oldPage, newStart: newPage, newEnd: newPage, label: String(newPage), oldLabel: String(oldPage), key: "" });
     singles.set(item.id, { page: newPage, startPage: newPage, endPage: newPage, pageEnd: "", pageLabel: String(newPage), displayPages: formatCatalogDisplayPages(String(newPage)), catalogKey: `${range.key}|single-page|${newPage}`.toLowerCase() });
   });
+
+  // Einzelseiten ohne Verweis auf ihren Bereich (älterer Stand): am alten Schlüssel des Bereichs erkennen
+  catalog.forEach((item) => {
+    const key = String(item.catalogKey || "");
+    if (item.workbook !== "MiniMax 2" || !key.includes("|single-page|") || remove.has(item.id) || singles.has(item.id)) return;
+    const base = key.split("|single-page|")[0];
+    const oldPage = Number(item.startPage || item.page || 0);
+    const info = rowInfo.find((entry) => entry.classId === item.classId && entry.row.part === item.part
+      && entry.row.old.catalogKey === base && entry.row.old.catalogKey !== entry.row.next.catalogKey
+      && oldPage >= entry.row.old.startPage && oldPage <= entry.row.old.endPage);
+    if (!info) return;
+    const o = info.row.old, n = info.row.next;
+    const range = { oldStart: o.startPage, oldEnd: o.endPage, newStart: n.startPage, newEnd: n.endPage };
+    const newPage = miniMax2BlockOf(range, oldPage)[0];
+    maps.set(item.id, { oldStart: oldPage, oldEnd: oldPage, newStart: newPage, newEnd: newPage, label: String(newPage), oldLabel: String(oldPage), key: "" });
+    singles.set(item.id, {
+      page: newPage, startPage: newPage, endPage: newPage, pageEnd: "", pageLabel: String(newPage),
+      displayPages: formatCatalogDisplayPages(String(newPage)), catalogKey: `${n.catalogKey}|single-page|${newPage}`.toLowerCase(),
+      area: n.area, title: n.title, topicTitle: n.title, displayTitle: n.title
+    });
+    legacySingles.push(item);
+  });
+  // doppelte Einzelseiten zusammenführen
+  const seenSingles = new Map();
+  legacySingles.forEach((item) => {
+    const target = `${item.classId}|${singles.get(item.id).catalogKey}`;
+    const existing = catalog.find((other) => other !== item && !remove.has(other.id) && other.classId === item.classId && other.catalogKey === singles.get(item.id).catalogKey);
+    const keeperId = seenSingles.get(target) || (existing && existing.id);
+    if (keeperId) { idMap.set(item.id, keeperId); remove.add(item.id); } else seenSingles.set(target, item.id);
+  });
+  if (!converted.size && !idMap.size && !singles.size) return state;
 
   state.workbookCatalog = catalog
     .filter((item) => !remove.has(item.id))
