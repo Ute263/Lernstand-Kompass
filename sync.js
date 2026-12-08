@@ -679,7 +679,8 @@ function oneDriveMeaningfulDataCount(candidate) {
     "trainingCompletions", "trainingHistory", "workbookAssignments",
     "workbookAssignmentStatuses", "childWorkbookReports", "learningGameSessions"
   ];
-  return keys.reduce((sum, key) => sum + (Array.isArray(source[key]) ? source[key].length : 0), 0);
+  const minimaxPoints = source.minimaxTestPoints && typeof source.minimaxTestPoints === "object" ? Object.keys(source.minimaxTestPoints).length : 0;
+  return keys.reduce((sum, key) => sum + (Array.isArray(source[key]) ? source[key].length : 0), minimaxPoints);
 }
 
 function shouldPreferCloudOnThisDevice(localState, remoteBackup) {
@@ -808,7 +809,9 @@ async function uploadOneDriveBackupNow(silent = false) {
     await updateMicrosoftSyncMetadata(nowIso(), status);
     syncRuntime.msStatus = "success";
     syncRuntime.msMessage = status;
-    if (!silent) render();
+    // Auch beim stillen Abgleich neu zeichnen, wenn Daten vom anderen Gerät
+    // angekommen sind – aber nicht mitten in einer Eingabe.
+    if (!silent || (merged.changed && !isUserEditingField())) render();
     return true;
   } catch (error) {
     console.error("OneDrive-Sicherung fehlgeschlagen", error);
@@ -858,6 +861,22 @@ async function updateMicrosoftSyncMetadata(at, status) {
   };
   await persistWithoutMicrosoftAuto(nextState);
 }
+
+function isUserEditingField() {
+  const el = document.activeElement;
+  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+}
+
+// Wird ein Gerät wieder in den Vordergrund geholt (z. B. iPad nach Eingaben
+// am Mac), holt es den aktuellen OneDrive-Stand ab, statt bis zur nächsten
+// eigenen Änderung zu warten.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  const last = syncRuntime.lastVisiblePullAt || 0;
+  if (Date.now() - last < 15000) return;
+  syncRuntime.lastVisiblePullAt = Date.now();
+  scheduleMicrosoftAutoBackup();
+});
 
 function scheduleMicrosoftAutoBackup() {
   if (syncRuntime.suppressAuto) return;

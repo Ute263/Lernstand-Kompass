@@ -78,10 +78,18 @@ function mmGroupForTest(id){return TEST_GROUPS.find(g=>g.ids.includes(+id))||TES
   function mmEsc(s){return typeof escapeHtml==='function'?escapeHtml(String(s??'')):String(s??'').replace(/[&<>"']/g,'');}
   function mmAttr(s){return typeof escapeAttribute==='function'?escapeAttribute(String(s??'')):mmEsc(s);}
   async function mmSavePatch(patch){ await persist({...state,...patch}); }
+  // Zeitstempel je Punktfeld: Damit kann der OneDrive-Abgleich Eingaben von
+  // zwei Geräten zusammenführen (neuere Eingabe gewinnt, auch beim Löschen).
+  function mmStamp(){ return new Date().toISOString(); }
   async function mmSetPoint(testId,taskId,childId,value){
     const points={...mmPoints()}; const k=mmPointKey(testId,taskId,childId);
     if(value==='') delete points[k]; else points[k]=Math.max(0,Number(value));
-    await mmSavePatch({minimaxTestPoints:points});
+    const stamps={...(state.minimaxTestPointsUpdatedAt||{})}; stamps[k]=mmStamp();
+    await mmSavePatch({minimaxTestPoints:points,minimaxTestPointsUpdatedAt:stamps});
+  }
+  function mmScoringStampPatch(){
+    const stamps={...(state.minimaxTestScoringUpdatedAt||{})}; stamps[`${mmClassId()}:${mmSelectedTest}`]=mmStamp();
+    return {minimaxTestScoringUpdatedAt:stamps};
   }
 
   function mmHeader(){
@@ -115,8 +123,8 @@ function mmGroupForTest(id){return TEST_GROUPS.find(g=>g.ids.includes(+id))||TES
     const child=root.querySelector('#lkMmChildSelect');if(child)child.onchange=()=>{mmSelectedChildId=child.value;render()};
     const edit=root.querySelector('#lkMmEditScoring');if(edit)edit.onclick=()=>{mmScoringOpen=!mmScoringOpen;render()};
     const close=root.querySelector('#lkMmCloseScore');if(close)close.onclick=()=>{mmScoringOpen=false;render()};
-    const save=root.querySelector('#lkMmSaveScore');if(save)save.onclick=async()=>{const scoring=structuredClone(mmScoring());scoring[mmClassId()] ||= {};scoring[mmClassId()][mmSelectedTest] ||= {};mmTest().tasks.forEach(task=>{scoring[mmClassId()][mmSelectedTest][task.id]={max:Math.max(.5,+root.querySelector(`[data-mm-max="${task.id}"]`).value||task.defaultMax),afb:root.querySelector(`[data-mm-afb="${task.id}"]`).value}});await mmSavePatch({minimaxTestScoring:scoring});mmScoringOpen=false;render()};
-    const reset=root.querySelector('#lkMmResetScore');if(reset)reset.onclick=async()=>{const scoring=structuredClone(mmScoring());if(scoring[mmClassId()])delete scoring[mmClassId()][mmSelectedTest];await mmSavePatch({minimaxTestScoring:scoring});render()};
+    const save=root.querySelector('#lkMmSaveScore');if(save)save.onclick=async()=>{const scoring=structuredClone(mmScoring());scoring[mmClassId()] ||= {};scoring[mmClassId()][mmSelectedTest] ||= {};mmTest().tasks.forEach(task=>{scoring[mmClassId()][mmSelectedTest][task.id]={max:Math.max(.5,+root.querySelector(`[data-mm-max="${task.id}"]`).value||task.defaultMax),afb:root.querySelector(`[data-mm-afb="${task.id}"]`).value}});await mmSavePatch({minimaxTestScoring:scoring,...mmScoringStampPatch()});mmScoringOpen=false;render()};
+    const reset=root.querySelector('#lkMmResetScore');if(reset)reset.onclick=async()=>{const scoring=structuredClone(mmScoring());if(scoring[mmClassId()])delete scoring[mmClassId()][mmSelectedTest];await mmSavePatch({minimaxTestScoring:scoring,...mmScoringStampPatch()});render()};
     root.querySelectorAll('[data-mm-point]').forEach(inp=>{
       inp.onfocus=()=>mmFocusInput(inp);
       inp.onchange=async()=>{const value=inp.value===''?'':Math.min(+inp.value,+inp.max);inp.value=value;await mmSetPoint(+inp.dataset.test,+inp.dataset.task,inp.dataset.child,value);};

@@ -1585,7 +1585,95 @@ function mergeBackupData(currentState, importedBackup) {
     report.addedLearningGameSessions += 1;
   });
 
+  // MiniMax „Teste dich“: Punkte und Bewertungsschlüssel liegen als Objekte
+  // (nicht als Listen) im Zustand und wurden bisher beim Zusammenführen gar
+  // nicht berücksichtigt. Dadurch hat jedes Gerät die Eingaben des anderen
+  // beim nächsten OneDrive-Abgleich überschrieben.
+  const minimaxMerge = mergeMinimaxTestData(next, imported);
+  Object.assign(next, minimaxMerge.patch);
+  report.updatedRecords += minimaxMerge.changed;
+
   return { state: normalizeState(next), report };
+}
+
+function minimaxStampTime(value) {
+  const time = Date.parse(value || "");
+  return Number.isFinite(time) ? time : 0;
+}
+
+// Feldweises Zusammenführen: Die neuere Eingabe gewinnt (auch eine Löschung).
+// Felder ohne Zeitstempel (ältere Datenstände) werden ergänzt, wenn sie auf
+// diesem Gerät fehlen, bestehende lokale Werte bleiben dann erhalten.
+function mergeMinimaxTestData(localState, importedState) {
+  const points = { ...(localState.minimaxTestPoints || {}) };
+  const pointStamps = { ...(localState.minimaxTestPointsUpdatedAt || {}) };
+  const remotePoints = importedState?.minimaxTestPoints || {};
+  const remotePointStamps = importedState?.minimaxTestPointsUpdatedAt || {};
+  let changed = 0;
+
+  const pointKeys = new Set([...Object.keys(points), ...Object.keys(pointStamps), ...Object.keys(remotePoints), ...Object.keys(remotePointStamps)]);
+  pointKeys.forEach((key) => {
+    const localTime = minimaxStampTime(pointStamps[key]);
+    const remoteTime = minimaxStampTime(remotePointStamps[key]);
+    const hasLocal = Object.prototype.hasOwnProperty.call(points, key);
+    const hasRemote = Object.prototype.hasOwnProperty.call(remotePoints, key);
+    if (remoteTime > localTime) {
+      if (hasRemote) {
+        if (!hasLocal || points[key] !== remotePoints[key]) changed += 1;
+        points[key] = remotePoints[key];
+      } else if (hasLocal) {
+        delete points[key];
+        changed += 1;
+      }
+      pointStamps[key] = remotePointStamps[key];
+    } else if (!localTime && !remoteTime && !hasLocal && hasRemote) {
+      points[key] = remotePoints[key];
+      changed += 1;
+    }
+  });
+
+  const scoring = structuredClone(localState.minimaxTestScoring || {});
+  const scoringStamps = { ...(localState.minimaxTestScoringUpdatedAt || {}) };
+  const remoteScoring = importedState?.minimaxTestScoring || {};
+  const remoteScoringStamps = importedState?.minimaxTestScoringUpdatedAt || {};
+  const scoringKeys = new Set([...Object.keys(scoringStamps), ...Object.keys(remoteScoringStamps)]);
+  [scoring, remoteScoring].forEach((source) => {
+    Object.entries(source || {}).forEach(([classId, tests]) => {
+      Object.keys(tests || {}).forEach((testId) => scoringKeys.add(`${classId}:${testId}`));
+    });
+  });
+  scoringKeys.forEach((key) => {
+    const split = key.lastIndexOf(":");
+    if (split < 0) return;
+    const classId = key.slice(0, split);
+    const testId = key.slice(split + 1);
+    const localValue = scoring?.[classId]?.[testId];
+    const remoteValue = remoteScoring?.[classId]?.[testId];
+    const localTime = minimaxStampTime(scoringStamps[key]);
+    const remoteTime = minimaxStampTime(remoteScoringStamps[key]);
+    const takeRemote = remoteTime > localTime || (!localTime && !remoteTime && localValue === undefined && remoteValue !== undefined);
+    if (!takeRemote) return;
+    if (remoteValue === undefined) {
+      if (localValue !== undefined) {
+        delete scoring[classId][testId];
+        changed += 1;
+      }
+    } else {
+      if (JSON.stringify(localValue) !== JSON.stringify(remoteValue)) changed += 1;
+      scoring[classId] = { ...(scoring[classId] || {}), [testId]: structuredClone(remoteValue) };
+    }
+    if (remoteScoringStamps[key]) scoringStamps[key] = remoteScoringStamps[key];
+  });
+
+  return {
+    changed,
+    patch: {
+      minimaxTestPoints: points,
+      minimaxTestPointsUpdatedAt: pointStamps,
+      minimaxTestScoring: scoring,
+      minimaxTestScoringUpdatedAt: scoringStamps
+    }
+  };
 }
 
 function remapTaskPoints(taskPoints, idMap) {
