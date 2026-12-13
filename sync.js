@@ -677,7 +677,10 @@ function oneDriveMeaningfulDataCount(candidate) {
   const keys = [
     "entries", "weeklyPlans", "weeklyPlanStatuses", "assessmentResults",
     "trainingCompletions", "trainingHistory", "workbookAssignments",
-    "workbookAssignmentStatuses", "childWorkbookReports", "learningGameSessions"
+    "workbookAssignmentStatuses", "childWorkbookReports", "learningGameSessions",
+    // Ein Gerät, auf dem schon etwas gelöscht wurde, ist kein „leeres“ Gerät:
+    // sonst würde der Cloud-Stand die Löschung komplett überschreiben.
+    "deletedRecords"
   ];
   const minimaxPoints = source.minimaxTestPoints && typeof source.minimaxTestPoints === "object" ? Object.keys(source.minimaxTestPoints).length : 0;
   return keys.reduce((sum, key) => sum + (Array.isArray(source[key]) ? source[key].length : 0), minimaxPoints);

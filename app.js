@@ -7160,8 +7160,17 @@ async function updateAssessment(assessmentId, field, value) {
 async function deleteAssessment(assessmentId) {
   if (!confirm("Diese Lernzielkontrolle und alle zugehörigen Ergebnisse werden gelöscht. Fortfahren?")) return;
   if (assessmentEditorId === assessmentId) assessmentEditorId = "";
+  const taskIds = (state.assessmentTasks || []).filter((item) => item.assessmentId === assessmentId).map((item) => item.id);
+  const resultIds = (state.assessmentResults || []).filter((item) => item.assessmentId === assessmentId).map((item) => item.id);
+  // Löschvermerk setzen: Ohne ihn holte der OneDrive-Abgleich die gelöschte
+  // Lernzielkontrolle sofort wieder vom anderen Gerät bzw. aus der Cloud zurück.
+  let deletedRecords = withDeletedRecords(state, "assessments", [assessmentId]);
+  deletedRecords = withDeletedRecords({ deletedRecords }, "assessmentTasks", taskIds);
+  deletedRecords = withDeletedRecords({ deletedRecords }, "assessmentResults", resultIds);
+  globalMessage = "Lernzielkontrolle wurde gelöscht.";
   await persistAndRender({
     ...state,
+    deletedRecords,
     assessments: (state.assessments || []).filter((item) => item.id !== assessmentId),
     assessmentTasks: (state.assessmentTasks || []).filter((item) => item.assessmentId !== assessmentId),
     assessmentResults: (state.assessmentResults || []).filter((item) => item.assessmentId !== assessmentId)
@@ -10715,6 +10724,84 @@ function latestWorkbookEntry(classId, animalId, subject) {
   return entriesForAnimalProgress(classId, animalId)
     .filter((entry) => entry.fach === subject)
     .sort(sortNewest)[0] || null;
+}
+
+// Hefte, die bei einem Kind eingetragen sind (gruppiert nach Heft und Teil).
+// Wurde aus Versehen ein falsches Heft gewählt, kann es hier wieder entfernt werden.
+function childWorkbookEntryGroupKey(entry) {
+  return encodeURIComponent([entry?.fach || "", entry?.materialName || "", entry?.workbookPart || ""].join("|||"));
+}
+
+function childWorkbookEntryGroups(classId, animalId, subject = "") {
+  const groups = new Map();
+  entriesForAnimalProgress(classId, animalId)
+    .filter((entry) => !subject || entry.fach === subject)
+    .forEach((entry) => {
+      const key = childWorkbookEntryGroupKey(entry);
+      if (!groups.has(key)) groups.set(key, { key, subject: entry.fach, materialName: entry.materialName || "Material", part: entry.workbookPart || "", entries: [] });
+      groups.get(key).entries.push(entry);
+    });
+  return [...groups.values()].map((group) => {
+    const pages = group.entries.map((entry) => Number(entry.seite)).filter((page) => page > 0);
+    return { ...group, latest: group.entries[0], maxPage: pages.length ? Math.max(...pages) : 0 };
+  });
+}
+
+function renderChildWorkbookEntriesManager(animal, subject = "") {
+  if (!animal) return "";
+  const classId = animal.classId || state.activeClassId;
+  const groups = childWorkbookEntryGroups(classId, animal.id, subject);
+  const subjectText = subject ? ` (${escapeHtml(subject)})` : "";
+  return `
+    <section class="panel lk-child-workbooks">
+      <h2>Eingetragene Hefte bei ${teacherAnimalLabel(animal)}${subjectText}</h2>
+      <p class="message">Falsches Heft gewählt? Mit „Entfernen“ löschst du dieses Heft mit allen eingetragenen Seiten nur bei diesem Kind. Das Heft selbst bleibt in der Heftliste.</p>
+      ${groups.length ? `<div class="table-scroll">
+        <table>
+          <thead><tr>${subject ? "" : "<th>Fach</th>"}<th>Heft</th><th>Stand</th><th></th></tr></thead>
+          <tbody>
+            ${groups.map((group) => `
+              <tr>
+                ${subject ? "" : `<td>${escapeHtml(group.subject)}</td>`}
+                <td><strong>${escapeHtml(group.materialName)}</strong>${group.part ? ` · ${escapeHtml(group.part)}` : ""}</td>
+                <td>${group.maxPage ? `bis S. ${escapeHtml(group.maxPage)}` : escapeHtml(entryWorkLabel(group.latest))}</td>
+                <td style="white-space:nowrap"><button class="danger small-button" type="button" onclick="deleteChildWorkbookEntries('${escapeAttribute(animal.id)}','${escapeAttribute(group.key)}')">🗑 Entfernen</button></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>` : `<div class="empty">Bei diesem Kind ist${subject ? ` für ${escapeHtml(subject)}` : ""} noch kein Heft eingetragen.</div>`}
+    </section>
+  `;
+}
+
+async function deleteChildWorkbookEntries(animalId, groupKey) {
+  const animal = (state.animals || []).find((item) => item.id === animalId);
+  if (!animal) return;
+  const classId = animal.classId || state.activeClassId;
+  const group = childWorkbookEntryGroups(classId, animalId).find((item) => item.key === groupKey);
+  if (!group) return;
+  const label = `${group.materialName}${group.part ? ` · ${group.part}` : ""}`;
+  const animalName = `${animal.tierEmoji || ""} ${animal.tierName || "dieses Kind"}`.trim();
+  if (!confirm(`Heft „${label}“ bei ${animalName} entfernen?\n\nAlle ${group.entries.length} eingetragenen Seiten dieses Heftes werden bei diesem Kind gelöscht. Andere Kinder sind nicht betroffen.`)) return;
+  const entryIds = new Set(group.entries.map((entry) => entry.id));
+  const timestamp = nowIso();
+  // Verknüpfte Wochenplan-Häkchen bleiben erhalten, zeigen aber nicht mehr auf
+  // den gelöschten Eintrag.
+  const weeklyPlanStatuses = (state.weeklyPlanStatuses || []).map((item) => entryIds.has(item.progressEntryId)
+    ? { ...item, progressLinked: false, progressEntryId: "", updatedAt: timestamp }
+    : item);
+  const workbookAssignmentStatuses = (state.workbookAssignmentStatuses || []).map((item) => entryIds.has(item.progressEntryId)
+    ? { ...item, progressEntryId: "", updatedAt: timestamp }
+    : item);
+  globalMessage = `Heft „${label}“ wurde bei ${animalName} entfernt.`;
+  await persistAndRender({
+    ...state,
+    deletedRecords: withDeletedRecords(state, "entries", [...entryIds]),
+    entries: (state.entries || []).filter((entry) => !entryIds.has(entry.id)),
+    weeklyPlanStatuses,
+    workbookAssignmentStatuses
+  });
 }
 
 function progressEntrySummary(entry) {

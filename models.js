@@ -1379,6 +1379,7 @@ function emptyState() {
     assessments: [],
     assessmentTasks: [],
     assessmentResults: [],
+    deletedRecords: [],
     sprachweltTasks: DEFAULT_SPRACHWELT_TASKS.map((task) => ({ ...task, aktiv: true })),
     trainingTasks: DEFAULT_TRAINING_TASKS.map((task) => ({ ...task })),
     trainingCompletions: [],
@@ -1498,6 +1499,7 @@ function createInitialState({ pinHash, recoveryKeyHash, className, description }
     assessments: [],
     assessmentTasks: [],
     assessmentResults: [],
+    deletedRecords: [],
     sprachweltTasks: DEFAULT_SPRACHWELT_TASKS.map((task) => ({ ...task, aktiv: true })),
     trainingTasks: DEFAULT_TRAINING_TASKS.map((task) => ({ ...task })),
     trainingCompletions: [],
@@ -1548,6 +1550,7 @@ function normalizeState(candidate) {
     assessments: Array.isArray(candidate.assessments) ? candidate.assessments : [],
     assessmentTasks: Array.isArray(candidate.assessmentTasks) ? candidate.assessmentTasks : [],
     assessmentResults: Array.isArray(candidate.assessmentResults) ? candidate.assessmentResults : [],
+    deletedRecords: normalizeDeletedRecords(candidate.deletedRecords),
     sprachweltTasks: Array.isArray(candidate.sprachweltTasks) && candidate.sprachweltTasks.length
       ? candidate.sprachweltTasks
       : DEFAULT_SPRACHWELT_TASKS.map((task) => ({ ...task, aktiv: true })),
@@ -1663,7 +1666,58 @@ function normalizeState(candidate) {
     state.activeClassId = state.classes[0]?.id || null;
   }
   state.setupComplete = Boolean(state.setupComplete && state.activeClassId);
+  applyDeletedRecords(state);
   return state;
+}
+
+// Löschvermerke: Gelöschte Lernzielkontrollen und Lernstandseinträge (Hefte bei
+// einem Kind) dürfen beim OneDrive-Abgleich oder über die Kinder-Synchronisation
+// nicht wieder auftauchen. Dazu merkt sich die App nur die ID des gelöschten
+// Datensatzes. IDs werden nie wiederverwendet, deshalb bleibt ein so markierter
+// Datensatz auf allen Geräten gelöscht. Ältere Datenstände ohne Löschvermerke
+// funktionieren unverändert weiter (leere Liste).
+const DELETABLE_RECORD_FIELDS = ["assessments", "assessmentTasks", "assessmentResults", "entries"];
+
+function deletedRecordKey(field, recordId) {
+  return `${field}:${recordId}`;
+}
+
+function normalizeDeletedRecords(list) {
+  const byId = new Map();
+  (Array.isArray(list) ? list : []).forEach((item) => {
+    const field = String(item?.field || "");
+    const recordId = String(item?.recordId || "");
+    if (!DELETABLE_RECORD_FIELDS.includes(field) || !recordId) return;
+    const id = deletedRecordKey(field, recordId);
+    const deletedAt = String(item.deletedAt || item.updatedAt || "");
+    const previous = byId.get(id);
+    if (!previous || (deletedAt && (!previous.deletedAt || deletedAt < previous.deletedAt))) {
+      byId.set(id, { id, field, recordId, deletedAt, updatedAt: deletedAt });
+    }
+  });
+  return [...byId.values()];
+}
+
+function mergeDeletedRecordLists(...lists) {
+  return normalizeDeletedRecords(lists.flatMap((list) => (Array.isArray(list) ? list : [])));
+}
+
+function withDeletedRecords(currentState, field, recordIds) {
+  const timestamp = nowIso();
+  const additions = [...new Set((recordIds || []).filter(Boolean).map(String))]
+    .map((recordId) => ({ field, recordId, deletedAt: timestamp }));
+  return mergeDeletedRecordLists(currentState?.deletedRecords, additions);
+}
+
+function applyDeletedRecords(targetState) {
+  const records = Array.isArray(targetState?.deletedRecords) ? targetState.deletedRecords : [];
+  if (!records.length) return targetState;
+  DELETABLE_RECORD_FIELDS.forEach((field) => {
+    const ids = new Set(records.filter((item) => item.field === field).map((item) => item.recordId));
+    if (!ids.size || !Array.isArray(targetState[field])) return;
+    targetState[field] = targetState[field].filter((item) => !ids.has(String(item?.id || item?.entryId || "")));
+  });
+  return targetState;
 }
 
 function normalizeWorkbookCatalogItem(item, fallbackClassId) {
