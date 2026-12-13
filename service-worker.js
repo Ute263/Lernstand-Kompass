@@ -1,4 +1,4 @@
-const CACHE_NAME = "lernstand-kompass-20261208-minimax-sync";
+const CACHE_NAME = "lernstand-kompass-20261213-kompetenzueberblick";
 const APP_FILES = [
   "./",
   "./index.html",
