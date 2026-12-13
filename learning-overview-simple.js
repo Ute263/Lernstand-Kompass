@@ -311,6 +311,8 @@
         ${renderRecent(selected.id)}
       </section>
 
+      ${typeof renderChildWorkbookEntriesManager === "function" ? renderChildWorkbookEntriesManager(selected) : ""}
+
       ${lkDirectEntryOpen ? `
         <div class="lk-direct-entry-overlay" role="dialog" aria-modal="true" aria-label="Seiten eintragen">
           <button class="lk-direct-entry-backdrop" type="button" aria-label="Schließen" onclick="lkCloseDirectPageEntry()"></button>

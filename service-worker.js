@@ -1,4 +1,4 @@
-const CACHE_NAME = "lernstand-kompass-20261213-lernwoerter-kompetenz";
+const CACHE_NAME = "lernstand-kompass-20261213-gesamt";
 const APP_FILES = [
   "./",
   "./index.html",

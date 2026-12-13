@@ -239,7 +239,8 @@
           <button class="secondary small-button" type="button" onclick="stepQuickProgressAnimal(1)" aria-label="Nächstes Kind">→</button>
         </div>` : ''}
       </section>
-      ${selectedAnimal ? renderQuickWorkbookForm(selectedAnimal, quickSubject) : `<section class="panel"><div class="empty">Bitte lege zuerst ein aktives Kind an.</div></section>`}`;
+      ${selectedAnimal ? renderQuickWorkbookForm(selectedAnimal, quickSubject) : `<section class="panel"><div class="empty">Bitte lege zuerst ein aktives Kind an.</div></section>`}
+      ${selectedAnimal && typeof renderChildWorkbookEntriesManager === "function" ? renderChildWorkbookEntriesManager(selectedAnimal, quickSubject) : ""}`;
   };
 
   // Aus learning-navigation-v7.js übernommen (dort der einzige noch wirksame Teil).

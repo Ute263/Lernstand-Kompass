@@ -1310,7 +1310,10 @@ function mergeBackupData(currentState, importedBackup) {
     activeWorkbookMaterials: [...(current.activeWorkbookMaterials || [])],
     weeklyPlans: [...(current.weeklyPlans || [])],
     weeklyPlanStatuses: mergeWeeklyPlanStatusesPreferNewest(current.weeklyPlanStatuses || [], []),
-    learningGameSessions: [...(current.learningGameSessions || [])]
+    learningGameSessions: [...(current.learningGameSessions || [])],
+    // Löschvermerke beider Geräte zusammenführen. normalizeState() entfernt am
+    // Ende alle so markierten Datensätze, auch wenn das andere Gerät sie noch hat.
+    deletedRecords: mergeDeletedRecordLists(current.deletedRecords, imported.deletedRecords)
   };
 
   imported.classes.forEach((item) => {
