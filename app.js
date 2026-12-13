@@ -4092,10 +4092,12 @@ function renderProgressTable(rows) {
   `;
 }
 
-function renderAssessments(subjectFilter = assessmentSubjectFilter) {
+function renderAssessments(subjectFilter = assessmentSubjectFilter, options = {}) {
   const normalizedSubject = String(subjectFilter || "").trim();
+  const excludeTypes = Array.isArray(options.excludeTypes) ? options.excludeTypes : [];
   const items = assessmentsForActiveClass()
     .filter((item) => !normalizedSubject || String(item.fach || "") === normalizedSubject)
+    .filter((item) => !excludeTypes.includes(item.typ))
     .sort((a, b) => String(b.datum || "").localeCompare(String(a.datum || "")));
   const selected = items.find((item) => item.id === assessmentEditorId) || null;
   const subjectHeading = normalizedSubject ? ` · ${escapeHtml(normalizedSubject)}` : "";

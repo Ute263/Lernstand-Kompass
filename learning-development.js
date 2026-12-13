@@ -164,6 +164,8 @@
     return assessments.map(a=>({assessment:a,result: typeof assessmentResultFor==='function' ? assessmentResultFor(a.id,animalId) : (state.assessmentResults||[]).find(r=>r.assessmentId===a.id&&r.animalId===animalId)})).filter(x=>x.result).sort((a,b)=>String(b.assessment.datum||'').localeCompare(String(a.assessment.datum||'')));
   }
 
+  function isLernwoerter(a){ return String(a?.typ||'')==='Lernwörter'; }
+
   function abcSummary(animalId){
     const entries=(state.entries||[]).filter(e=>e.classId===state.activeClassId && (e.tierID||e.animalId||e.tierId)===animalId && /ABC der Tiere/i.test(String(e.materialName||e.workbook||'')));
     entries.sort((a,b)=>String(b.updatedAt||b.datumUhrzeit||b.createdAt||'').localeCompare(String(a.updatedAt||a.datumUhrzeit||a.createdAt||'')));
@@ -179,8 +181,9 @@
 
   function childData(animalId){
     const child=kids().find(k=>k.id===animalId);
-    const week=weeklySummary(animalId), mm=minimaxSummary(animalId), lzk=assessmentSummary(animalId), abc=abcSummary(animalId);
-    return {child,week,mm,lzk,abc,latestMm:mm.length?mm[mm.length-1]:null,latestLzk:lzk[0]||null};
+    const week=weeklySummary(animalId), mm=minimaxSummary(animalId), all=assessmentSummary(animalId), abc=abcSummary(animalId);
+    const lzk=all.filter(x=>!isLernwoerter(x.assessment)), lw=all.filter(x=>isLernwoerter(x.assessment));
+    return {child,week,mm,lzk,lw,abc,latestMm:mm.length?mm[mm.length-1]:null,latestLzk:lzk[0]||null};
   }
 
   function childrenOverview(children){
@@ -194,7 +197,7 @@
     const children=kids();
     if(!children.length) return `<section class="panel"><h2>Lernentwicklung</h2><p class="message">Noch keine Kinder in der aktiven Klasse angelegt.</p></section>`;
     if(!children.some(k=>k.id===selectedChildId)) selectedChildId=children[0].id;
-    const {child,week,mm,lzk,abc,latestMm,latestLzk}=childData(selectedChildId);
+    const {child,week,mm,lzk,lw,abc,latestMm,latestLzk}=childData(selectedChildId);
 
     const weekLine = week.empty ? `<span class="lk-dev-status-muted">Kein Wochenplan</span>` : `<strong>${week.pct} %</strong><span>${week.c.fertig}/${week.total} fertig · ${week.c.teilweise} teilweise · ${week.c.offen} offen</span>`;
     const germanLzk=lzk.filter(x=>String(x.assessment.fach||'').toLowerCase().startsWith('deutsch')).slice(0,4);
@@ -202,6 +205,7 @@
 
     const abcRows=abc.length?abc.slice(0,5).map(e=>`<div class="lk-dev-line"><span>${esc(e.displayTitle||e.topicTitle||e.zusatzText||e.workbookArea||'Lernstand')}</span><b>${esc(e.workStatus||e.status||'erfasst')}</b></div>`).join(''):`<div class="lk-dev-emptyline">Noch kein Lernstand erfasst.</div>`;
     const deLzkRows=germanLzk.length?germanLzk.map(x=>`<div class="lk-dev-line"><span>${esc(x.assessment.titel||'LZK')}</span><b>${esc(typeof formatAssessmentMatrixValue==='function'?formatAssessmentMatrixValue(x.assessment,x.result):'erfasst')}</b></div>`).join(''):`<div class="lk-dev-emptyline">Noch keine Deutsch-LZK.</div>`;
+    const lwRows=lw.length?lw.slice(0,4).map(x=>`<div class="lk-dev-line"><span>${esc(x.assessment.titel||'Lernwörter')}</span><b>${esc(assessmentValue(x))}</b></div>`).join(''):`<div class="lk-dev-emptyline">Noch keine Lernwörter.</div>`;
     const mmRows=mm.length?mm.slice(-5).reverse().map(t=>`<div class="lk-dev-line"><span>Teste dich ${t.id} · ${esc(t.title)}</span><b>${t.filled} erfasst</b></div>`).join(''):`<div class="lk-dev-emptyline">Noch keine Teste-dich-Punkte.</div>`;
     const maLzkRows=mathLzk.length?mathLzk.map(x=>`<div class="lk-dev-line"><span>${esc(x.assessment.titel||'LZK')}</span><b>${esc(typeof formatAssessmentMatrixValue==='function'?formatAssessmentMatrixValue(x.assessment,x.result):'erfasst')}</b></div>`).join(''):`<div class="lk-dev-emptyline">Noch keine Mathe-LZK.</div>`;
 
@@ -230,6 +234,7 @@
         <div class="lk-dev-section-head"><div><span class="lk-dev-section-icon">D</span><h3>Deutsch</h3></div><button class="secondary compact" type="button" onclick="setTeacherTab('learningGerman')">Öffnen</button></div>
         <div class="lk-dev-subsection"><h4>ABC der Tiere</h4>${abcRows}</div>
         <div class="lk-dev-subsection"><h4>Lernzielkontrollen</h4>${deLzkRows}</div>
+        <div class="lk-dev-subsection"><h4>Lernwörter</h4>${lwRows}</div>
       </section>
 
       <section class="panel lk-dev-section">
@@ -243,14 +248,15 @@
   function assessmentValue(x){ return typeof formatAssessmentMatrixValue==='function' ? formatAssessmentMatrixValue(x.assessment,x.result) : 'erfasst'; }
 
   function printChildSection(animalId){
-    const {child,week,mm,lzk,abc}=childData(animalId);
+    const {child,week,mm,lzk,lw,abc}=childData(animalId);
     const deLzk=lzk.filter(x=>String(x.assessment.fach||'').toLowerCase().startsWith('deutsch'));
     const maLzk=lzk.filter(x=>/mathe/i.test(String(x.assessment.fach||'')));
     const weekHtml=week.empty?'<p>Kein Wochenplan vorhanden.</p>':`<table><tbody><tr><th>Bearbeitet</th><td>${week.c.fertig}/${week.total}</td><th>Teilweise</th><td>${week.c.teilweise}</td><th>Offen</th><td>${week.c.offen}</td><th>Stand</th><td>${week.pct} %</td></tr></tbody></table>${weeklyPrintDetails(week)}`;
     const mmHtml=mm.length?`<table><thead><tr><th>Teste dich</th><th>Thema</th><th>Erfasste Aufgaben</th></tr></thead><tbody>${mm.map(t=>`<tr><td>${t.id}</td><td>${esc(t.title)}</td><td>${t.filled}</td></tr>`).join('')}</tbody></table>`:'<p>Noch keine Teste-dich-Punkte.</p>';
     const abcHtml=abc.length?`<table><thead><tr><th>Lernstand</th><th>Status</th></tr></thead><tbody>${abc.map(e=>`<tr><td>${esc(e.displayTitle||e.topicTitle||e.zusatzText||e.workbookArea||'Lernstand')}</td><td>${esc(e.workStatus||e.status||'erfasst')}</td></tr>`).join('')}</tbody></table>`:'<p>Noch kein ABC-Lernstand erfasst.</p>';
+    const lwHtml=lw.length?`<table><thead><tr><th>Lernwörter</th><th>Ergebnis</th></tr></thead><tbody>${lw.map(x=>`<tr><td>${esc(x.assessment.titel||'Lernwörter')}</td><td>${esc(assessmentValue(x))}</td></tr>`).join('')}</tbody></table>`:'<p>Noch keine Lernwörter.</p>';
     function lzkTable(items){ return items.length?`<table><thead><tr><th>Lernzielkontrolle</th><th>Ergebnis</th></tr></thead><tbody>${items.map(x=>`<tr><td>${esc(x.assessment.titel||'LZK')}</td><td>${esc(assessmentValue(x))}</td></tr>`).join('')}</tbody></table>`:'<p>Noch keine Lernzielkontrollen.</p>'; }
-    return `<section class="print-child-page"><header><h1>${esc(childName(child))}</h1><div>${esc(className())} · Lernentwicklung</div></header><h2>Wochenplan</h2>${weekHtml}<h2>Deutsch</h2><h3>ABC der Tiere</h3>${abcHtml}<h3>Lernzielkontrollen</h3>${lzkTable(deLzk)}<h2>Mathematik</h2><h3>MiniMax · Teste dich</h3>${mmHtml}<h3>Lernzielkontrollen</h3>${lzkTable(maLzk)}</section>`;
+    return `<section class="print-child-page"><header><h1>${esc(childName(child))}</h1><div>${esc(className())} · Lernentwicklung</div></header><h2>Wochenplan</h2>${weekHtml}<h2>Deutsch</h2><h3>ABC der Tiere</h3>${abcHtml}<h3>Lernzielkontrollen</h3>${lzkTable(deLzk)}<h3>Lernwörter</h3>${lwHtml}<h2>Mathematik</h2><h3>MiniMax · Teste dich</h3>${mmHtml}<h3>Lernzielkontrollen</h3>${lzkTable(maLzk)}</section>`;
   }
 
   function openPrintWindow(ids, title){
