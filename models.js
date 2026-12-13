@@ -18,7 +18,7 @@ const SCHOOL_YEAR_OPTIONS = [
 ];
 const STATUSES = ["fertig", "brauche Hilfe", "bitte kontrollieren"];
 const ASSESSMENT_SUBJECTS = ["Deutsch", "Mathe", "Sachunterricht", "Englisch", "Sonstiges"];
-const ASSESSMENT_TYPES = ["Test", "Lernzielkontrolle", "Diagnose", "Beobachtung", "Sonstiges"];
+const ASSESSMENT_TYPES = ["Test", "Lernzielkontrolle", "Diagnose", "Beobachtung", "Lernwörter", "Sonstiges"];
 const ASSESSMENT_GRADING_TYPES = ["Punkte", "Note", "Symbol", "Punkte und Note", "Punkte und Symbol"];
 const ASSESSMENT_SYMBOLS = ["++", "+", "o", "-", "--"];
 const ASSESSMENT_RESULT_STATUSES = ["eingetragen", "fehlt", "nachschreiben", "nicht teilgenommen"];

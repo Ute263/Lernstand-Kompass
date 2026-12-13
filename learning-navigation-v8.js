@@ -32,6 +32,7 @@
     ["assessmentHub", "Übersicht"],
     ["abcLearningWorkbook", "ABC-Lernstandsheft"],
     ["assessmentsGerman", "Deutsch"],
+    ["lernwoerter", "Lernwörter"],
     ["minimaxTests", "MiniMax · Teste dich"],
     ["assessmentsMath", "Mathematik"]
   );
@@ -58,6 +59,7 @@
         <div class="teacher-home-grid">
           ${navCard("ABC-Lernstandsheft", "Lernstandsheft Deutsch öffnen.", "setTeacherTab('abcLearningWorkbook')", "📘")}
           ${navCard("Deutsch", "Deutsch-Lernzielkontrollen anlegen und Ergebnisse erfassen.", "setTeacherTab('assessmentsGerman')", "📝")}
+          ${navCard("Lernwörter", "Lernwörter überprüfen: jedes richtige Wort = 1 Punkt, Note wie bei den LZK.", "setTeacherTab('lernwoerter')", "🔤")}
           ${navCard("MiniMax · Teste dich", "Punkte und Kompetenzen aus den MiniMax-Teste-dich-Seiten erfassen.", "setTeacherTab('minimaxTests')", "📊")}
           ${navCard("Mathematik", "Weitere Mathematik-Lernzielkontrollen anlegen und auswerten.", "setTeacherTab('assessmentsMath')", "✅")}
         </div>
